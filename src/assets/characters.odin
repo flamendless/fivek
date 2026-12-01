@@ -10,6 +10,7 @@ CROWD_HAIR_PATH :: "assets/characters/hair.png"
 CROWD_HAIR_RIGHT_PATH :: "assets/characters/hair_right.png"
 CROWD_HEAD_PATH :: "assets/characters/head.png"
 CROWD_HEAD_RIGHT_PATH :: "assets/characters/head_right.png"
+APOSTLES_PATH :: "assets/characters/apostles.png"
 
 Crowd_Sheet :: enum {
 	Char,
@@ -36,6 +37,7 @@ CROWD_SHEET_PATHS: [Crowd_Sheet]cstring = {
 CROWD_IDLE_BASE_GRID :: Grid_Atlas{cell = 16, cols = 6, icon_count = 6}
 CROWD_IDLE_OVERLAY_GRID :: Grid_Atlas{cell = 16, cols = 6, icon_count = 6}
 CROWD_WALK_GRID :: Grid_Atlas{cell = 16, cols = 18, icon_count = 18}
+APOSTLE_GRID :: Grid_Atlas{cell = 16, cols = 12, icon_count = 48}
 
 crowd_sheet :: proc(s: Crowd_Sheet) -> rl.Texture2D {
 	return peek_texture(CROWD_SHEET_PATHS[s])
@@ -50,17 +52,27 @@ crowd_ready :: proc() -> bool {
 	return true
 }
 
+apostles_sheet :: proc() -> rl.Texture2D {
+	return peek_texture(APOSTLES_PATH)
+}
+
+apostles_ready :: proc() -> bool {
+	return apostles_sheet().id != 0
+}
+
 load_crowd_sheets :: proc() -> bool {
 	ok := true
 	for s in Crowd_Sheet {
 		_, sheet_ok := acquire_texture(CROWD_SHEET_PATHS[s], OPT_POINT_CLAMP)
 		ok = ok && sheet_ok
 	}
-	return ok
+	_, ap_ok := acquire_texture(APOSTLES_PATH, OPT_POINT_CLAMP)
+	return ok && ap_ok
 }
 
 unload_crowd_sheets :: proc() {
 	for s in Crowd_Sheet {
 		release_texture(CROWD_SHEET_PATHS[s])
 	}
+	release_texture(APOSTLES_PATH)
 }

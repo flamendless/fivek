@@ -6,7 +6,14 @@ import rl "vendor:raylib"
 
 ANIM_FPS :: wardrobe.CROWD_ANIM_FPS
 
-draw_sheet_cell :: proc(tex: rl.Texture2D, grid: assets.Grid_Atlas, index: int, dest: rl.Rectangle, flip_h: bool) {
+draw_sheet_cell :: proc(
+	tex: rl.Texture2D,
+	grid: assets.Grid_Atlas,
+	index: int,
+	dest: rl.Rectangle,
+	flip_h: bool,
+	tint: rl.Color = rl.WHITE,
+) {
 	if tex.id == 0 {
 		return
 	}
@@ -14,7 +21,44 @@ draw_sheet_cell :: proc(tex: rl.Texture2D, grid: assets.Grid_Atlas, index: int, 
 	if flip_h {
 		src.width = -src.width
 	}
-	rl.DrawTexturePro(tex, src, dest, {}, 0, rl.WHITE)
+	rl.DrawTexturePro(tex, src, dest, {}, 0, tint)
+}
+
+APOSTLE_WALK_FRAMES :: 3
+APOSTLE_GRID_COLS :: 12
+
+apostle_atlas_index :: proc(apostle_idx: int, motion: wardrobe.Motion_Kind, walk_anim_t: f32) -> int {
+	col := apostle_idx
+	if col < 0 {
+		col = 0
+	}
+	if col >= APOSTLE_GRID_COLS {
+		col = APOSTLE_GRID_COLS - 1
+	}
+	switch motion {
+	case .Idle:
+		return col
+	case .Walk:
+		frame := int(walk_anim_t * ANIM_FPS) % APOSTLE_WALK_FRAMES
+		return col + (1 + frame) * APOSTLE_GRID_COLS
+	}
+	return col
+}
+
+draw_apostle :: proc(
+	dest: rl.Rectangle,
+	apostle_idx: int,
+	motion: wardrobe.Motion_Kind,
+	dir: f32,
+	walk_anim_t: f32,
+	tint: rl.Color,
+) {
+	if !assets.apostles_ready() {
+		return
+	}
+	idx := apostle_atlas_index(apostle_idx, motion, walk_anim_t)
+	flip_h := motion == .Walk && dir < 0
+	draw_sheet_cell(assets.apostles_sheet(), assets.APOSTLE_GRID, idx, dest, flip_h, tint)
 }
 
 crowd_idle_overlay_sheet :: proc(layer: wardrobe.Idle_Layer) -> assets.Crowd_Sheet {

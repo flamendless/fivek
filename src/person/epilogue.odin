@@ -74,8 +74,8 @@ epilogue_chunks_for_span :: proc(span_x, chunk_w: f32) -> int {
 
 epilogue_apostle_row_x :: proc(world: ^w.World, apostle_chunk: int, apostle_slot: int, count: int) -> f32 {
 	center := w.chunk_center_x(world, apostle_chunk)
-	size_w: f32 = 23
-	pitch: f32 = size_w + 32
+	size_w := APOSTLE_SIZE_W
+	pitch: f32 = size_w + APOSTLE_LINEUP_PITCH_GAP
 	row_w := f32(max(count - 1, 0)) * pitch + size_w
 	x0 := center - row_w * 0.5
 	return x0 + f32(apostle_slot) * pitch

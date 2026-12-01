@@ -7,6 +7,10 @@ import "../config"
 import w "../world"
 
 APOSTLE_COUNT :: 12
+APOSTLE_SPRITE_CELL :: 16
+APOSTLE_SIZE_W: f32 = APOSTLE_SPRITE_CELL
+APOSTLE_SIZE_H: f32 = APOSTLE_SPRITE_CELL
+APOSTLE_LINEUP_PITCH_GAP: f32 = 32
 APOSTLE_CHUNK_INDEX :: w.LINEUP_CHUNK_INDEX
 APOSTLE_X_FRAC_LO: f32 = 0.35
 APOSTLE_X_FRAC_HI: f32 = 0.75
@@ -40,8 +44,8 @@ spawn_apostles :: proc(p: ^People, seed: u64, chunk_width: f32, ground_y: f32) {
 
 	x_base := f32(APOSTLE_CHUNK_INDEX) * chunk_width
 	span := APOSTLE_X_FRAC_HI - APOSTLE_X_FRAC_LO
-	size_w: f32 = 23
-	size_h: f32 = 34
+	size_w := APOSTLE_SIZE_W
+	size_h := APOSTLE_SIZE_H
 
 	for a in 0 ..< APOSTLE_COUNT {
 		frac := APOSTLE_X_FRAC_LO + span * f32(a) / f32(APOSTLE_COUNT - 1)
@@ -99,9 +103,9 @@ spawn_apostles_lineup_center :: proc(p: ^People, seed: u64, screen_w: f32, groun
 	delete(p.rows)
 	p.rows = new_rows
 
-	size_w: f32 = 23
-	size_h: f32 = 34
-	pitch: f32 = size_w + 32
+	size_w := APOSTLE_SIZE_W
+	size_h := APOSTLE_SIZE_H
+	pitch: f32 = size_w + APOSTLE_LINEUP_PITCH_GAP
 	row_w := f32(max(n - 1, 0)) * pitch + size_w
 	edge_margin: f32 = 72
 	x0 := (screen_w - row_w) * 0.5

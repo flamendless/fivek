@@ -129,6 +129,27 @@ draw_person_row :: proc(p: ^People, i: int) {
 		character.draw_crowd(pr, row.traits.appearance, motion, row.transform.dir, idle_t, walk_t)
 		return
 	}
+	if row.identity.role == .Apostle && assets.apostles_ready() {
+		motion := crowd_motion_kind(row.motion.state)
+		walk_t := row.motion.walk_anim_t
+		if p.epilogue_active && row.motion.phase == .In_Lineup && row.motion.state != .Celebrating {
+			motion = .Walk
+			walk_t = 0
+		}
+		tint := rl.WHITE
+		if row.traits.draw_alpha < 1 {
+			tint.a = u8(f32(255) * row.traits.draw_alpha)
+		}
+		character.draw_apostle(
+			pr,
+			int(row.identity.apostle_idx),
+			motion,
+			row.transform.dir,
+			walk_t,
+			tint,
+		)
+		return
+	}
 	col := row.traits.color
 	if row.identity.role == .Apostle && row.traits.draw_alpha < 1 {
 		col.a = u8(f32(col.a) * row.traits.draw_alpha)
