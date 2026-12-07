@@ -76,6 +76,7 @@ Game_Scene :: struct {
 Game_Run :: struct {
 	served_bits:    []u8,
 	apostle_bits:   []u8,
+	visited_chunks: []u8,
 	person_count:   int,
 	run_stats:      person.Run_Stats,
 	stats_pledged:  person.Run_Stats,
@@ -97,6 +98,7 @@ Game_Input :: struct {
 	interact_index:           int,
 	apostle_interact_index:   int,
 	e_was_down:               bool,
+	t_was_down:               bool,
 }
 
 Game_Prefs :: struct {
@@ -143,6 +145,7 @@ Game :: struct {
 	achievement_pending:  [dynamic]achievements.Id,
 	achievement_toasts:   Achievement_Toast_Stack,
 	epilogue:             Game_Epilogue,
+	dove:                 Game_Dove,
 }
 
 init :: proc(defs := Game_Defs{}) -> ^Game {
@@ -326,6 +329,8 @@ close :: proc(g: ^Game) {
 	assets.cache_log_remaining()
 	delete(g.run.served_bits)
 	delete(g.run.apostle_bits)
+	delete(g.run.visited_chunks)
+	dove_free(g)
 	delete(g.achievement_pending)
 	delete(g.achievement_toasts.entries)
 	free(g)

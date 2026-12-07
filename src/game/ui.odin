@@ -55,7 +55,7 @@ draw_nav_button :: proc(g: ^Game, label: cstring) {
 	ty := i32(bounds.y + (bounds.height - f32(font)) * 0.5)
 	rl.DrawText(label, tx, ty, font, text_col)
 }
-GAMEPLAY_CONTROL_ROW_COUNT :: 5
+GAMEPLAY_CONTROL_ROW_COUNT :: 6
 
 draw_icon_text_row :: proc(
 	x, y: i32,
@@ -138,7 +138,9 @@ draw_centered_gameplay_controls :: proc(
 	row_y += line_step
 	draw_centered_icon_text_row(g, row_y, font, .Bread, "B  Give bread", rl.LIGHTGRAY, icon_size)
 	row_y += line_step
-	draw_centered_icon_text_row(g, row_y, font, .People, "E  Recruit apostle", rl.LIGHTGRAY, icon_size)
+	draw_centered_icon_text_row(g, row_y, font, .Bread, "T  Toss bread (doves)", rl.LIGHTGRAY, icon_size)
+	row_y += line_step
+	draw_centered_icon_text_row(g, row_y, font, .People, "E  Recruit apostle / fly", rl.LIGHTGRAY, icon_size)
 	return row_y + line_step
 }
 
