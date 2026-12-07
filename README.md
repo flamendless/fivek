@@ -1,5 +1,7 @@
 A simple 2D game for the purpose of detoxing myself from AI and making my hands do manual work again for joy of programming.
 
+EDIT: I AM SO SORRY... I failed :( Please help me get access to Jai... that will be my final detox... I lost all passion for programming right now
+
 The following are used:
 
 - [Odin](https://odin-lang.org) - Because I really want to use JAI but sadly I don't have beta access :( (sorry Bill!)
