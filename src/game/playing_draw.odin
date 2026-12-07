@@ -31,6 +31,7 @@ draw_playing :: proc(g: ^Game) {
 		if g.input.apostle_interact_index >= 0 {
 			person.draw_person_outline(g.scene.people, g.input.apostle_interact_index, theme.DEBUG_CYAN)
 		}
+		draw_dove_world(g, view)
 		player.draw(g.scene.player)
 		when config.IS_DEBUG {
 			if playing_debug_visible(g) && g.scene.level != nil {
@@ -43,6 +44,8 @@ draw_playing :: proc(g: ^Game) {
 	rl.EndMode2D()
 
 	draw_playing_overlay(g)
+	draw_dove_station_hint(g)
+	draw_dove_fly_map(g)
 	draw_pause_overlay(g)
 	when config.IS_DEBUG {
 		draw_playing_debug_overlay(g)

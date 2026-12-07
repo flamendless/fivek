@@ -38,6 +38,9 @@ teardown_active_run :: proc(g: ^Game) {
 	g.run.apostle_bits = nil
 	delete(g.run.dropped_coins)
 	g.run.dropped_coins = {}
+	delete(g.run.visited_chunks)
+	g.run.visited_chunks = nil
+	dove_free(g)
 	delete(g.epilogue.celebrated)
 	delete(g.epilogue.celebrate_delays)
 	g.epilogue = {}
@@ -106,6 +109,8 @@ start_run :: proc(g: ^Game, continue_save: bool) {
 	apostle_len := apostle_bit_bytes()
 	g.run.apostle_bits = make([]u8, apostle_len)
 
+	dove_init_run(g, seed)
+
 	save_out: Run_Save_Out
 	loaded := false
 	if continue_save {
@@ -118,8 +123,12 @@ start_run :: proc(g: ^Game, continue_save: bool) {
 			&g.run.run_stats,
 			&g.run.stats_pledged,
 			&g.run.coins,
+			g.run.visited_chunks,
 			&save_out,
 		)
+		if loaded {
+			mark_player_chunk_visited(g)
+		}
 		person.apply_served_bits(g.scene.people, g.run.served_bits)
 		person.apply_apostle_bits(g.scene.people, g.run.apostle_bits)
 		person.sync_stats_pledged_floor(g.scene.people, g.run.apostle_bits, &g.run.stats_pledged)

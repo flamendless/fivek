@@ -9,8 +9,21 @@ import "../person"
 import "../player"
 
 update_playing :: proc(g: ^Game) {
-	if input.key_pressed(.P) {
+	if input.key_pressed(.P) && !g.dove.fly_ui_open && !g.dove.flying {
 		g.run.paused = !g.run.paused
+	}
+
+	dt := rl.GetFrameTime()
+	when config.IS_AUTOTEST {
+		if g.autotest.autoplay {
+			dt *= AUTOPLAY_SIM_SPEED
+		}
+	}
+
+	if g.dove.flying || g.dove.fly_ui_open {
+		g.run.play_time += dt
+		dove_update(g, dt)
+		return
 	}
 
 	if g.run.paused {
@@ -26,10 +39,8 @@ update_playing :: proc(g: ^Game) {
 
 	person.tick_apostle_reject_speech(g.scene.people, g.scene.player.pos, g.scene.player.size)
 
-	dt := rl.GetFrameTime()
 	when config.IS_AUTOTEST {
 		if g.autotest.autoplay {
-			dt *= AUTOPLAY_SIM_SPEED
 			autobot_tick(g)
 		}
 	}
@@ -40,7 +51,10 @@ update_playing :: proc(g: ^Game) {
 	if g.display.dev_speed > 1 {
 		mods.sprint_mult = g.display.dev_speed
 	}
-	moved := player.update(g.scene.player, g.scene.ground, g.view.world_width, mods, dt)
+	moved: f32 = 0
+	if !dove_blocks_player_control(g) {
+		moved = player.update(g.scene.player, g.scene.ground, g.view.world_width, mods, dt)
+	}
 	if moved > 0 {
 		person.stat_add(&g.run.run_stats, .Distance_Walked, u32(moved))
 	}
@@ -71,9 +85,14 @@ update_playing :: proc(g: ^Game) {
 		interact_radius = g.defs.interact_radius + bonuses.interact_radius_add
 	}
 
+	t_down := input.key_down(.T)
 	fish_down := input.key_down(.F)
 	bread_down := input.key_down(.B)
 	e_down := input.key_down(.E)
+	if t_down && !g.input.t_was_down {
+		try_toss_breadcrumb(g)
+	}
+	g.input.t_was_down = t_down
 	g.input.interact_index = person.nearest_interact_index(
 		g.scene.people,
 		g.scene.player.pos,
@@ -111,6 +130,12 @@ update_playing :: proc(g: ^Game) {
 	g.input.bread_was_down = bread_down
 	if e_down && !g.input.e_was_down {
 		player_rect := rl.Rectangle{g.scene.player.pos.x, g.scene.player.pos.y, g.scene.player.size.x, g.scene.player.size.y}
+		if try_open_dove_fly_map(g, interact_radius) {
+			g.input.e_was_down = e_down
+			dove_update_stations(g, dt)
+			maybe_persist_on_chunk_change(g)
+			return
+		}
 		if currency.try_pickup(&g.run.dropped_coins, player_rect, &g.run.coins) {
 			achievements.try_unlock(&g.ach_state, &g.achievement_pending, .MothDothCorrupt)
 		}
@@ -146,6 +171,7 @@ update_playing :: proc(g: ^Game) {
 	before := person.count_served(g.scene.people)
 	person.sync_served_bits(g.scene.people, g.run.served_bits)
 	after := person.count_served(g.scene.people)
+	dove_update_stations(g, dt)
 	maybe_persist_on_chunk_change(g)
 	if after >= g.run.person_count && g.run.person_count > 0 && person.sim_settled(g.scene.people) {
 		begin_post_game(g)

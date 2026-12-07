@@ -14,6 +14,7 @@ load_save :: proc(
 	run_stats: ^person.Run_Stats,
 	stats_pledged: ^person.Run_Stats,
 	coins: ^u32,
+	visited_chunks: []u8,
 	out: ^Run_Save_Out = nil,
 ) -> bool {
 	log.infof("loading save %s", path)
@@ -44,6 +45,7 @@ load_save :: proc(
 		&face,
 		&sub,
 		&px,
+		visited_chunks,
 	) {
 		return false
 	}
@@ -75,6 +77,7 @@ save_game :: proc(
 	epilogue_face: bool,
 	epilogue_sub: u8,
 	epilogue_player_x: f32,
+	visited_chunks: []u8,
 ) -> bool {
 	log.infof("saving game %s", path)
 	buf, ok := encode_save(
@@ -90,6 +93,7 @@ save_game :: proc(
 		epilogue_face,
 		epilogue_sub,
 		epilogue_player_x,
+		visited_chunks,
 	)
 	if !ok {
 		log.warnf("failed to encode save %s", path)

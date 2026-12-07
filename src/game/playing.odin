@@ -20,6 +20,7 @@ sync_persist_chunk :: proc(g: ^Game) {
 
 maybe_persist_on_chunk_change :: proc(g: ^Game) {
 	chunk := player_chunk(g)
+	mark_player_chunk_visited(g)
 	if chunk == g.run.persist_chunk {
 		return
 	}
@@ -68,6 +69,7 @@ persist_run :: proc(g: ^Game) {
 		face,
 		sub,
 		px,
+		g.run.visited_chunks,
 	)
 	save_career_stats(&g.career)
 }

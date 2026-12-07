@@ -4,7 +4,7 @@ import "core:log"
 import "core:mem"
 import "../person"
 
-SAVE_VERSION :: 2
+SAVE_VERSION :: 3
 WEB_SAVE_STORAGE_KEY :: "fivek:save_fivek.bin"
 
 Run_Phase :: enum u8 {
@@ -41,6 +41,7 @@ encode_save :: proc(
 	epilogue_face: bool,
 	epilogue_sub: u8,
 	epilogue_player_x: f32,
+	visited_chunks: []u8,
 	allocator := context.allocator,
 ) -> ([]u8, bool) {
 	buf: [dynamic]u8
@@ -68,6 +69,9 @@ encode_save :: proc(
 	append(&buf, epilogue_sub)
 	px := epilogue_player_x
 	append(&buf, ..(([^]u8)(&px)[:size_of(f32)]))
+	if len(visited_chunks) > 0 {
+		append(&buf, ..visited_chunks)
+	}
 
 	out := buf[:]
 	if out == nil {
@@ -91,6 +95,7 @@ decode_save :: proc(
 	epilogue_face: ^bool,
 	epilogue_sub: ^u8,
 	epilogue_player_x: ^f32,
+	visited_chunks: []u8,
 ) -> bool {
 	need := size_of(Save_Header) + len(bits)
 	if len(data) < need {
@@ -111,7 +116,7 @@ decode_save :: proc(
 		)
 		return false
 	}
-	if header.version != 1 && header.version != SAVE_VERSION {
+	if header.version != 1 && header.version != 2 && header.version != SAVE_VERSION {
 		log.warnf("save %s unsupported version %d", label, header.version)
 		return false
 	}
@@ -159,7 +164,7 @@ decode_save :: proc(
 	if epilogue_player_x != nil {
 		epilogue_player_x^ = 0
 	}
-	if header.version >= SAVE_VERSION {
+	if header.version >= 2 {
 		if play_time != nil && len(data) >= off + size_of(f32) {
 			mem.copy(play_time, &data[off], size_of(f32))
 			off += size_of(f32)
@@ -178,7 +183,11 @@ decode_save :: proc(
 		}
 		if epilogue_player_x != nil && len(data) >= off + size_of(f32) {
 			mem.copy(epilogue_player_x, &data[off], size_of(f32))
+			off += size_of(f32)
 		}
+	}
+	if header.version >= SAVE_VERSION && len(visited_chunks) > 0 && len(data) >= off + len(visited_chunks) {
+		mem.copy(&visited_chunks[0], &data[off], len(visited_chunks))
 	}
 	return true
 }

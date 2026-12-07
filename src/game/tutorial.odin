@@ -73,7 +73,11 @@ tutorial_content_layout :: proc(
 	)
 	content_w = max(
 		content_w,
-		tutorial_measure_icon_row(ctrl_font, .People, "E  Recruit apostle", icon_size),
+		tutorial_measure_icon_row(ctrl_font, .Bread, "T  Toss bread (doves)", icon_size),
+	)
+	content_w = max(
+		content_w,
+		tutorial_measure_icon_row(ctrl_font, .People, "E  Recruit apostle / fly", icon_size),
 	)
 	content_w = max(content_w, f32(ui_px(g, TUTORIAL_PANEL_MIN_WIDTH_DESIGN)))
 
