@@ -107,9 +107,10 @@ draw_food_bubbles :: proc(p: ^People, view: rl.Rectangle) {
 }
 
 Draw_Visible_Entry :: struct {
-	person_i: int,
-	feet_y:   f32,
-	pos_x:    f32,
+	person_i:   int,
+	feet_y:     f32,
+	pos_x:      f32,
+	line_depth: int,
 }
 
 draw_visible_entry_less :: proc(a, b: Draw_Visible_Entry) -> int {
@@ -117,6 +118,12 @@ draw_visible_entry_less :: proc(a, b: Draw_Visible_Entry) -> int {
 		return -1
 	}
 	if a.feet_y > b.feet_y {
+		return 1
+	}
+	if a.line_depth > b.line_depth {
+		return -1
+	}
+	if a.line_depth < b.line_depth {
 		return 1
 	}
 	if a.pos_x < b.pos_x {
@@ -145,12 +152,21 @@ collect_visible_people :: proc(p: ^People, view: rl.Rectangle) -> [dynamic]Draw_
 			continue
 		}
 		t := p.rows[i].transform
+		row := p.rows[i]
+		depth: int
+		switch row.motion.phase {
+		case .Run_Lineup, .In_Lineup:
+			depth = row.nav.line_row
+		case .Active, .Run_Home, .Gone, .Following:
+			depth = 0
+		}
 		append(
 			&visible,
 			Draw_Visible_Entry{
 				person_i = i,
 				feet_y = t.pos_y + t.size_h,
 				pos_x = t.pos_x,
+				line_depth = depth,
 			},
 		)
 	}
@@ -174,6 +190,10 @@ draw_person_row :: proc(p: ^People, i: int) {
 		motion := crowd_motion_kind(row.motion.state)
 		idle_t := row.motion.idle_anim_t
 		walk_t := row.motion.walk_anim_t
+		if row.motion.phase == .Run_Lineup {
+			motion = .Walk
+			walk_t = 0
+		}
 		if p.epilogue_active && row.motion.phase == .In_Lineup && row.motion.state != .Celebrating {
 			motion = .Walk
 			walk_t = 0

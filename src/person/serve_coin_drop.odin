@@ -11,7 +11,8 @@ spawn_run_home_coin :: proc(p: ^People, person_i: int) {
 	row := &p.rows[person_i]
 	cx := row.transform.pos_x + row.transform.size_w * 0.5
 	coin := assets.coin_layout()
-	cy := p.lineup.ground_y - coin.icon_draw_size * 0.5 + 2
+	feet_y := row.transform.pos_y + row.transform.size_h
+	cy := feet_y - coin.icon_draw_size * 0.5
 	icon := u8(rand.int_max(coin.icon_count))
 	fmt.printf(
 		"[coin] person index=%d run_home drop icon=%d at (%.1f, %.1f)\n",

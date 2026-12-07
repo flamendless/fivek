@@ -164,6 +164,7 @@ update_tutorial :: proc(g: ^Game) {
 
 	mods := player.player_modifiers_default()
 	player.update(pl, ground, g.view.world_width, mods, dt)
+	currency.collect_touching(&g.tutorial.dropped_coins, pl.pos, pl.size, &g.tutorial.coins)
 	view := tutorial_view_rect(g)
 
 	person.update_people(people, view, g.frame, dt)
@@ -207,18 +208,15 @@ update_tutorial :: proc(g: ^Game) {
 	}
 	g.input.fish_was_down = fish_down
 	g.input.bread_was_down = bread_down
-	if e_down && !g.input.e_was_down {
-		player_rect := rl.Rectangle{pl.pos.x, pl.pos.y, pl.size.x, pl.size.y}
-		currency.try_pickup(&g.tutorial.dropped_coins, player_rect, &g.tutorial.coins)
+	pickup_pressed :=
+		(e_down && !g.input.e_was_down) ||
+		input.key_pressed(.SPACE) ||
+		input.key_pressed(.ENTER)
+	if pickup_pressed &&
+	   currency.try_pickup(&g.tutorial.dropped_coins, pl.pos, pl.size, interact_radius, &g.tutorial.coins) {
+	} else if e_down && !g.input.e_was_down {
 		available := person.run_stats_available(g.tutorial.stats, g.tutorial.stats_pledged)
-		person.try_interact_apostle(
-			people,
-			pl.pos,
-			pl.size,
-			interact_radius,
-			available,
-			&g.tutorial.stats_pledged,
-		)
+		person.try_interact_apostle(people, pl.pos, pl.size, interact_radius, available, &g.tutorial.stats_pledged)
 	}
 	g.input.e_was_down = e_down
 }

@@ -359,31 +359,18 @@ draw_dove_station_markers :: proc(g: ^Game, view: rl.Rectangle) {
 	}
 }
 
-draw_dove_sprite :: proc(pos: rl.Vector2, wing_phase: f32) {
-	body_col := rl.Color{245, 245, 250, 255}
-	wing_col := rl.Color{220, 220, 228, 255}
-	rl.DrawCircleV(pos, 5, body_col)
-	rl.DrawCircleV({pos.x - 1, pos.y - 4}, 2, body_col)
-	wing_off := math.sin(wing_phase) * 3
-	rl.DrawTriangle(
-		{pos.x - 8, pos.y - 1 + wing_off},
-		{pos.x - 2, pos.y - 3},
-		{pos.x - 2, pos.y + 2},
-		wing_col,
-	)
-	rl.DrawTriangle(
-		{pos.x + 8, pos.y - 1 - wing_off},
-		{pos.x + 2, pos.y - 3},
-		{pos.x + 2, pos.y + 2},
-		wing_col,
-	)
+DOVE_SPRITE_RADIUS :: 5.0
+
+draw_dove_sprite :: proc(pos: rl.Vector2) {
+	// ponytail: placeholder until dove atlas exists
+	rl.DrawCircleV(pos, DOVE_SPRITE_RADIUS, rl.WHITE)
+	rl.DrawCircleLinesV(pos, DOVE_SPRITE_RADIUS, rl.BLACK)
 }
 
 draw_dove_world :: proc(g: ^Game, view: rl.Rectangle) {
 	if g.scene.level == nil {
 		return
 	}
-	phase := f32(rl.GetTime() * 6)
 	bread := assets.bread_grid()
 	tex := assets.atlas(.Bread)
 	icon_sz := f32(12)
@@ -403,7 +390,7 @@ draw_dove_world :: proc(g: ^Game, view: rl.Rectangle) {
 			dpos := st.dove_pos
 			db := rl.Rectangle{dpos.x - 10, dpos.y - 10, 20, 20}
 			if rl.CheckCollisionRecs(db, view) {
-				draw_dove_sprite(dpos, phase)
+				draw_dove_sprite(dpos)
 			}
 		}
 	}
@@ -413,7 +400,7 @@ draw_dove_world :: proc(g: ^Game, view: rl.Rectangle) {
 			g.scene.player.pos.y - 6,
 		}
 		if rl.CheckCollisionPointRec(pc, view) {
-			draw_dove_sprite(pc, phase * 2)
+			draw_dove_sprite(pc)
 		}
 	}
 }

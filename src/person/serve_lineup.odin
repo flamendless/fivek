@@ -21,6 +21,10 @@ lineup_slots_per_row :: proc(chunk_width: f32) -> int {
 	return max(int(inner / LINEUP_SLOT_PITCH), 1)
 }
 
+lineup_feet_pos_y :: proc(p: ^People, person_i: int) -> f32 {
+	return p.lineup.ground_y - p.rows[person_i].transform.size_h
+}
+
 reserve_lineup_slot :: proc(p: ^People, person_i: int) {
 	per_row := lineup_slots_per_row(p.lineup.chunk_width)
 	slot := p.lineup.next_slot
@@ -32,13 +36,13 @@ reserve_lineup_slot :: proc(p: ^People, person_i: int) {
 	p.rows[person_i].nav.line_row = line_row_idx
 	p.rows[person_i].nav.target_x =
 		LINEUP_PAD + f32(col) * LINEUP_SLOT_PITCH + (LINEUP_SLOT_PITCH - p.rows[person_i].transform.size_w) * 0.5
-	p.rows[person_i].nav.target_y =
-		p.lineup.ground_y - p.rows[person_i].transform.size_h - f32(line_row_idx) * LINEUP_ROW_DEPTH
+	p.rows[person_i].nav.target_y = lineup_feet_pos_y(p, person_i)
 }
 
 begin_run_lineup :: proc(p: ^People, person_i: int) {
 	reserve_lineup_slot(p, person_i)
 	p.rows[person_i].motion.phase = .Run_Lineup
+	p.rows[person_i].transform.pos_y = lineup_feet_pos_y(p, person_i)
 	if p.rows[person_i].transform.pos_x > p.rows[person_i].nav.target_x {
 		p.rows[person_i].transform.dir = -1
 	} else {

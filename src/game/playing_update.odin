@@ -59,6 +59,12 @@ update_playing :: proc(g: ^Game) {
 		person.stat_add(&g.run.run_stats, .Distance_Walked, u32(moved))
 	}
 
+	pos := g.scene.player.pos
+	size := g.scene.player.size
+	if currency.collect_touching(&g.run.dropped_coins, pos, size, &g.run.coins) {
+		achievements.try_unlock(&g.ach_state, &g.achievement_pending, .MothDothCorrupt)
+	}
+
 	update_camera(g)
 	view := camera_view_rect(g)
 	party_before := g.scene.people.party.count
@@ -128,26 +134,23 @@ update_playing :: proc(g: ^Game) {
 	}
 	g.input.fish_was_down = fish_down
 	g.input.bread_was_down = bread_down
-	if e_down && !g.input.e_was_down {
-		player_rect := rl.Rectangle{g.scene.player.pos.x, g.scene.player.pos.y, g.scene.player.size.x, g.scene.player.size.y}
-		if try_open_dove_fly_map(g, interact_radius) {
+	pickup_pressed :=
+		(e_down && !g.input.e_was_down) ||
+		input.key_pressed(.SPACE) ||
+		input.key_pressed(.ENTER)
+	if pickup_pressed {
+		if currency.try_pickup(&g.run.dropped_coins, pos, size, interact_radius, &g.run.coins) {
+			achievements.try_unlock(&g.ach_state, &g.achievement_pending, .MothDothCorrupt)
+		} else if e_down && !g.input.e_was_down && try_open_dove_fly_map(g, interact_radius) {
 			g.input.e_was_down = e_down
 			dove_update_stations(g, dt)
 			maybe_persist_on_chunk_change(g)
 			return
 		}
-		if currency.try_pickup(&g.run.dropped_coins, player_rect, &g.run.coins) {
-			achievements.try_unlock(&g.ach_state, &g.achievement_pending, .MothDothCorrupt)
+		if e_down && !g.input.e_was_down {
+			available := person.run_stats_available(g.run.run_stats, g.run.stats_pledged)
+			person.try_interact_apostle(g.scene.people, pos, size, interact_radius, available, &g.run.stats_pledged)
 		}
-		available := person.run_stats_available(g.run.run_stats, g.run.stats_pledged)
-		person.try_interact_apostle(
-			g.scene.people,
-			g.scene.player.pos,
-			g.scene.player.size,
-			interact_radius,
-			available,
-			&g.run.stats_pledged,
-		)
 	}
 	g.input.e_was_down = e_down
 

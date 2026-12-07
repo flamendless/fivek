@@ -6,6 +6,18 @@ import rl "vendor:raylib"
 
 COIN_DROP_MAX :: 32
 COIN_SPIN_SPEED :: 4.0
+COIN_PICKUP_FEET_PAD: f32 : 12
+
+coin_bounds :: proc(c: Dropped_Coin, draw_size: f32) -> rl.Rectangle {
+	half := draw_size * 0.5
+	return rl.Rectangle{c.pos.x - half, c.pos.y - half, draw_size, draw_size}
+}
+
+feet_pickup_rect :: proc(player_pos: rl.Vector2, player_size: rl.Vector2, draw_size: f32) -> rl.Rectangle {
+	pad := COIN_PICKUP_FEET_PAD
+	feet_y := player_pos.y + player_size.y
+	return rl.Rectangle{player_pos.x - pad, feet_y - draw_size, player_size.x + pad * 2, draw_size}
+}
 
 Dropped_Coin :: struct {
 	pos:  rl.Vector2,
@@ -73,7 +85,7 @@ draw_drops :: proc(coins: ^[dynamic]Dropped_Coin, view: rl.Rectangle) {
 	draw_size := assets.coin_layout().icon_draw_size
 	half := draw_size * 0.5
 	for c in coins {
-		bounds := rl.Rectangle{c.pos.x - half, c.pos.y - half, draw_size, draw_size}
+		bounds := coin_bounds(c, draw_size)
 		if !rl.CheckCollisionRecs(bounds, view) {
 			continue
 		}
@@ -81,21 +93,66 @@ draw_drops :: proc(coins: ^[dynamic]Dropped_Coin, view: rl.Rectangle) {
 	}
 }
 
-try_pickup :: proc(coins: ^[dynamic]Dropped_Coin, player_rect: rl.Rectangle, wallet: ^u32) -> bool {
+collect_one :: proc(coins: ^[dynamic]Dropped_Coin, index: int, wallet: ^u32) {
+	wallet^ += 1
+	ordered_remove(coins, index)
+}
+
+try_pickup :: proc(
+	coins: ^[dynamic]Dropped_Coin,
+	player_pos: rl.Vector2,
+	player_size: rl.Vector2,
+	radius: f32,
+	wallet: ^u32,
+) -> bool {
 	if coins == nil || wallet == nil {
 		return false
 	}
 	draw_size := assets.coin_layout().icon_draw_size
-	half := draw_size * 0.5
+	pickup_rect := feet_pickup_rect(player_pos, player_size, draw_size)
+	player_cx := player_pos.x + player_size.x * 0.5
+	player_cy := player_pos.y + player_size.y * 0.5
+
+	best_i := -1
+	best_d := radius
 	for i := len(coins) - 1; i >= 0; i -= 1 {
 		c := coins[i]
-		bounds := rl.Rectangle{c.pos.x - half, c.pos.y - half, draw_size, draw_size}
-		if !rl.CheckCollisionRecs(bounds, player_rect) {
-			continue
+		bounds := coin_bounds(c, draw_size)
+		if rl.CheckCollisionRecs(bounds, pickup_rect) {
+			collect_one(coins, i, wallet)
+			return true
 		}
-		wallet^ += 1
-		ordered_remove(coins, i)
+		dx := c.pos.x - player_cx
+		dy := c.pos.y - player_cy
+		d := math.sqrt(dx * dx + dy * dy)
+		if d < best_d {
+			best_d = d
+			best_i = i
+		}
+	}
+	if best_i >= 0 {
+		collect_one(coins, best_i, wallet)
 		return true
+	}
+	return false
+}
+
+collect_touching :: proc(
+	coins: ^[dynamic]Dropped_Coin,
+	player_pos: rl.Vector2,
+	player_size: rl.Vector2,
+	wallet: ^u32,
+) -> bool {
+	if coins == nil || wallet == nil {
+		return false
+	}
+	draw_size := assets.coin_layout().icon_draw_size
+	pickup_rect := feet_pickup_rect(player_pos, player_size, draw_size)
+	for i := len(coins) - 1; i >= 0; i -= 1 {
+		if rl.CheckCollisionRecs(coin_bounds(coins[i], draw_size), pickup_rect) {
+			collect_one(coins, i, wallet)
+			return true
+		}
 	}
 	return false
 }

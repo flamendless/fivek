@@ -87,21 +87,23 @@ try_begin_celebrate :: proc(p: ^People, i: int) -> bool {
 }
 
 move_toward_target :: proc(p: ^People, i: int, dt: f32) -> bool {
-	dx := p.rows[i].nav.target_x - p.rows[i].transform.pos_x
+	row := &p.rows[i]
+	dx := row.nav.target_x - row.transform.pos_x
 	if math.abs(dx) < 2 {
-		p.rows[i].transform.pos_x = p.rows[i].nav.target_x
-		p.rows[i].transform.pos_y = p.rows[i].nav.target_y
+		row.transform.pos_x = row.nav.target_x
+		row.transform.pos_y = row.nav.target_y
+		row.transform.base_y = row.nav.target_y
 		return true
 	}
 	if dx < 0 {
-		p.rows[i].transform.dir = -1
+		row.transform.dir = -1
 	} else {
-		p.rows[i].transform.dir = 1
+		row.transform.dir = 1
 	}
-	speed := RUN_SPEED * POST_SERVE_SPEED_MULT * p.rows[i].traits.speed_scale
-	p.rows[i].transform.pos_x += p.rows[i].transform.dir * speed * dt
-	p.rows[i].transform.pos_y = p.rows[i].nav.target_y
-	p.rows[i].motion.walk_anim_t += dt
+	speed := RUN_SPEED * POST_SERVE_SPEED_MULT * row.traits.speed_scale
+	row.transform.pos_x += row.transform.dir * speed * dt
+	row.transform.pos_y = row.nav.target_y
+	row.motion.walk_anim_t += dt
 	return false
 }
 
