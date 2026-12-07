@@ -1,5 +1,6 @@
 package person
 
+import "core:sort"
 import "../assets"
 import "../character"
 import "../food"
@@ -105,6 +106,57 @@ draw_food_bubbles :: proc(p: ^People, view: rl.Rectangle) {
 	}
 }
 
+Draw_Visible_Entry :: struct {
+	person_i: int,
+	feet_y:   f32,
+	pos_x:    f32,
+}
+
+draw_visible_entry_less :: proc(a, b: Draw_Visible_Entry) -> int {
+	if a.feet_y < b.feet_y {
+		return -1
+	}
+	if a.feet_y > b.feet_y {
+		return 1
+	}
+	if a.pos_x < b.pos_x {
+		return -1
+	}
+	if a.pos_x > b.pos_x {
+		return 1
+	}
+	if a.person_i < b.person_i {
+		return -1
+	}
+	if a.person_i > b.person_i {
+		return 1
+	}
+	return 0
+}
+
+collect_visible_people :: proc(p: ^People, view: rl.Rectangle) -> [dynamic]Draw_Visible_Entry {
+	visible: [dynamic]Draw_Visible_Entry
+	visible.allocator = context.temp_allocator
+	for i in 0 ..< len(p.rows) {
+		if p.rows[i].motion.phase == .Gone {
+			continue
+		}
+		if !rl.CheckCollisionRecs(person_rect_at(p, i), view) {
+			continue
+		}
+		t := p.rows[i].transform
+		append(
+			&visible,
+			Draw_Visible_Entry{
+				person_i = i,
+				feet_y = t.pos_y + t.size_h,
+				pos_x = t.pos_x,
+			},
+		)
+	}
+	return visible
+}
+
 crowd_motion_kind :: proc(state: Person_State) -> wardrobe.Motion_Kind {
 	switch state {
 	case .Walking, .Running:
@@ -158,40 +210,12 @@ draw_person_row :: proc(p: ^People, i: int) {
 }
 
 draw_people :: proc(p: ^People, view: rl.Rectangle) {
-	if p.epilogue_active {
-		visible: [dynamic]int
-		visible.allocator = context.temp_allocator
-		for i in 0 ..< len(p.rows) {
-			if p.rows[i].motion.phase == .Gone {
-				continue
-			}
-			if !rl.CheckCollisionRecs(person_rect_at(p, i), view) {
-				continue
-			}
-			append(&visible, i)
-		}
-		for j in 1 ..< len(visible) {
-			for k := j; k > 0; k -= 1 {
-				if p.rows[visible[k]].transform.pos_x >= p.rows[visible[k - 1]].transform.pos_x {
-					break
-				}
-				visible[k], visible[k - 1] = visible[k - 1], visible[k]
-			}
-		}
-		for i in visible {
-			draw_person_row(p, i)
-		}
-		return
+	visible := collect_visible_people(p, view)
+	if len(visible) > 1 {
+		sort.quick_sort_proc(visible[:], draw_visible_entry_less)
 	}
-	for i in 0 ..< len(p.rows) {
-		if p.rows[i].motion.phase == .Gone {
-			continue
-		}
-		pr := person_rect_at(p, i)
-		if !rl.CheckCollisionRecs(pr, view) {
-			continue
-		}
-		draw_person_row(p, i)
+	for e in visible {
+		draw_person_row(p, e.person_i)
 	}
 }
 
