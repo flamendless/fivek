@@ -83,7 +83,7 @@ dove_init_run :: proc(g: ^Game, seed: u64) {
 }
 
 dove_station_index_for_chunk :: proc(g: ^Game, chunk_idx: int) -> int {
-	for i, st in g.dove.stations {
+	for st, i in g.dove.stations {
 		if st.chunk_index == chunk_idx {
 			return i
 		}
@@ -261,8 +261,8 @@ begin_fly_to_chunk :: proc(g: ^Game, dest: int) -> bool {
 }
 
 fly_ease :: proc(t: f32) -> f32 {
-	t = math.clamp(t, 0, 1)
-	return t * t * (3 - 2 * t)
+	x := math.clamp(t, 0, 1)
+	return x * x * (3 - 2 * x)
 }
 
 dove_update_flying :: proc(g: ^Game, dt: f32) {
@@ -320,7 +320,7 @@ dove_station_marker_bounds :: proc(g: ^Game, chunk_idx: int) -> rl.Rectangle {
 }
 
 dove_station_marker_font_size :: proc(rect: rl.Rectangle) -> i32 {
-	pad := DOVE_STATION_MARKER_PAD
+	pad: f32 = DOVE_STATION_MARKER_PAD
 	max_w := rect.width - pad * 2
 	max_h := rect.height - pad
 	font := i32(max_h)

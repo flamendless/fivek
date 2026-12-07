@@ -29,8 +29,11 @@ lineup_staging_x_max :: proc(chunk_width: f32) -> f32 {
 }
 
 spawn_apostles :: proc(p: ^People, seed: u64, chunk_width: f32, ground_y: f32) {
+	lim := crowd_stat_limits(p)
 	for a in 0 ..< APOSTLE_COUNT {
-		p.apostle_requirements[a] = roll_apostle_requirements(seed, a)
+		reqs := roll_apostle_requirements(seed, a)
+		clamp_apostle_requirements(&reqs, lim)
+		p.apostle_requirements[a] = reqs
 		p.apostle_reject_speech[a] = roll_apostle_reject_speech(seed, a)
 	}
 	old_n := len(p.rows)
@@ -85,8 +88,11 @@ spawn_apostles :: proc(p: ^People, seed: u64, chunk_width: f32, ground_y: f32) {
 }
 
 spawn_apostles_lineup_center :: proc(p: ^People, seed: u64, screen_w: f32, ground_y: f32, count: int) {
+	lim := crowd_stat_limits(p)
 	for a in 0 ..< APOSTLE_COUNT {
-		p.apostle_requirements[a] = roll_apostle_requirements(seed, a)
+		reqs := roll_apostle_requirements(seed, a)
+		clamp_apostle_requirements(&reqs, lim)
+		p.apostle_requirements[a] = reqs
 		p.apostle_reject_speech[a] = roll_apostle_reject_speech(seed, a)
 	}
 	n := count

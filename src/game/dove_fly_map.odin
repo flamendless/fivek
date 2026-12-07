@@ -43,7 +43,7 @@ dove_map_layout :: proc(g: ^Game) -> (panel, strip: rl.Rectangle, cell_w, cell_h
 }
 
 @(private = "file")
-dove_map_chunk_at :: proc(strip: rl.Rectangle, cell_w, gap: f32, chunk_count, mouse_x: f32) -> int {
+dove_map_chunk_at :: proc(strip: rl.Rectangle, cell_w, gap: f32, chunk_count: int, mouse_x: f32) -> int {
 	if chunk_count <= 0 || cell_w <= 0 {
 		return -1
 	}

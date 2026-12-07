@@ -112,6 +112,56 @@ pledge_requirements :: proc(pledged: ^Run_Stats, reqs: Apostle_Requirements) {
 	}
 }
 
+Crowd_Stat_Limits :: struct {
+	crowd:  u32,
+	fed_kids:   u32,
+	fed_young:  u32,
+	fed_adults: u32,
+}
+
+crowd_stat_limits :: proc(p: ^People) -> Crowd_Stat_Limits {
+	lim := Crowd_Stat_Limits{crowd = u32(p.crowd_count)}
+	for i in 0 ..< p.crowd_count {
+		switch p.rows[i].traits.age {
+		case .Kid:
+			lim.fed_kids += 1
+		case .Young:
+			lim.fed_young += 1
+		case .Adult:
+			lim.fed_adults += 1
+		}
+	}
+	return lim
+}
+
+stat_ceiling :: proc(lim: Crowd_Stat_Limits, kind: Stat_Kind) -> (u32, bool) {
+	switch kind {
+	case .Total_Served, .Fish_Given, .Bread_Given:
+		return lim.crowd, true
+	case .Fed_Kids:
+		return lim.fed_kids, true
+	case .Fed_Young:
+		return lim.fed_young, true
+	case .Fed_Adults:
+		return lim.fed_adults, true
+	case .Distance_Walked:
+		return 0, false
+	}
+	return 0, false
+}
+
+clamp_apostle_requirements :: proc(reqs: ^Apostle_Requirements, lim: Crowd_Stat_Limits) {
+	for i in 0 ..< int(reqs.count) {
+		ceiling, bounded := stat_ceiling(lim, reqs.reqs[i].kind)
+		if !bounded {
+			continue
+		}
+		if reqs.reqs[i].amount > ceiling {
+			reqs.reqs[i].amount = ceiling
+		}
+	}
+}
+
 stat_kind_short :: proc(kind: Stat_Kind) -> cstring {
 	switch kind {
 	case .Total_Served:
