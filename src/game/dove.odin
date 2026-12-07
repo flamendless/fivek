@@ -299,68 +299,52 @@ dove_blocks_player_control :: proc(g: ^Game) -> bool {
 	return g.dove.fly_ui_open || g.dove.flying
 }
 
-DOVE_STATION_BENCH_W :: 26.0
-DOVE_STATION_BENCH_H :: 7.0
-DOVE_STATION_POST_W :: 3.0
-DOVE_STATION_POST_H :: 18.0
-DOVE_STATION_SIGN_W :: 14.0
-DOVE_STATION_SIGN_H :: 9.0
+DOVE_STATION_MARKER_LABEL: cstring = "dove"
+DOVE_STATION_MARKER_W :: 34.0
+DOVE_STATION_MARKER_H :: 14.0
+DOVE_STATION_MARKER_PAD :: 2.0
 
-dove_station_marker_bounds :: proc(g: ^Game, chunk_idx: int) -> rl.Rectangle {
+dove_station_marker_rect :: proc(g: ^Game, chunk_idx: int) -> rl.Rectangle {
 	cx := w.chunk_center_x(g.scene.level, chunk_idx)
 	gy := g.scene.ground.top_y
-	bench_x := cx - DOVE_STATION_BENCH_W - 6
-	bench_y := gy - DOVE_STATION_BENCH_H
-	post_x := cx + 8
-	post_y := gy - DOVE_STATION_POST_H
-	sign_x := post_x + (DOVE_STATION_POST_W - DOVE_STATION_SIGN_W) * 0.5
-	sign_y := post_y - DOVE_STATION_SIGN_H + 2
-	x_min := min(bench_x, sign_x)
-	y_min := sign_y
-	x_max := max(bench_x + DOVE_STATION_BENCH_W, post_x + DOVE_STATION_POST_W)
-	y_max := gy
-	return {x_min, y_min, x_max - x_min, y_max - y_min}
+	return {
+		cx - DOVE_STATION_MARKER_W * 0.5,
+		gy - DOVE_STATION_MARKER_H,
+		DOVE_STATION_MARKER_W,
+		DOVE_STATION_MARKER_H,
+	}
+}
+
+dove_station_marker_bounds :: proc(g: ^Game, chunk_idx: int) -> rl.Rectangle {
+	return dove_station_marker_rect(g, chunk_idx)
+}
+
+dove_station_marker_font_size :: proc(rect: rl.Rectangle) -> i32 {
+	pad := DOVE_STATION_MARKER_PAD
+	max_w := rect.width - pad * 2
+	max_h := rect.height - pad
+	font := i32(max_h)
+	if font < 4 {
+		font = 4
+	}
+	for font > 4 {
+		tw := f32(rl.MeasureText(DOVE_STATION_MARKER_LABEL, font))
+		if tw <= max_w && f32(font) <= max_h {
+			break
+		}
+		font -= 1
+	}
+	return font
 }
 
 draw_dove_station_marker :: proc(g: ^Game, chunk_idx: int) {
-	cx := w.chunk_center_x(g.scene.level, chunk_idx)
-	gy := g.scene.ground.top_y
-	bench := rl.Rectangle {
-		cx - DOVE_STATION_BENCH_W - 6,
-		gy - DOVE_STATION_BENCH_H,
-		DOVE_STATION_BENCH_W,
-		DOVE_STATION_BENCH_H,
-	}
-	post_x := cx + 8
-	post := rl.Rectangle{post_x, gy - DOVE_STATION_POST_H, DOVE_STATION_POST_W, DOVE_STATION_POST_H}
-	sign := rl.Rectangle {
-		post_x + (DOVE_STATION_POST_W - DOVE_STATION_SIGN_W) * 0.5,
-		post.y - DOVE_STATION_SIGN_H + 2,
-		DOVE_STATION_SIGN_W,
-		DOVE_STATION_SIGN_H,
-	}
-	bench_fill := rl.Color{101, 67, 33, 255}
-	bench_top := rl.Color{139, 90, 43, 255}
-	post_fill := rl.Color{80, 55, 30, 255}
-	sign_fill := rl.Color{245, 235, 210, 255}
-	ink := rl.Color{40, 35, 30, 255}
-	rl.DrawRectangleRec(bench, bench_fill)
-	rl.DrawRectangle(i32(bench.x), i32(bench.y - 2), i32(bench.width), 2, bench_top)
-	rl.DrawRectangleRec(post, post_fill)
-	rl.DrawRectangleRec(sign, sign_fill)
-	rl.DrawRectangleLinesEx(bench, 1, ink)
-	rl.DrawRectangleLinesEx(post, 1, ink)
-	rl.DrawRectangleLinesEx(sign, 1, ink)
-	// Simple dove glyph on sign (small triangle + circle placeholder)
-	scx := sign.x + sign.width * 0.5
-	scy := sign.y + sign.height * 0.55
-	rl.DrawCircleV({scx, scy}, 2, ink)
-	rl.DrawTriangle(
-		{scx - 4, scy + 1},
-		{scx - 1, scy - 2},
-		{scx - 1, scy + 2},
-		ink,
-	)
+	rect := dove_station_marker_rect(g, chunk_idx)
+	rl.DrawRectangleRec(rect, rl.BROWN)
+	font := dove_station_marker_font_size(rect)
+	tw := rl.MeasureText(DOVE_STATION_MARKER_LABEL, font)
+	tx := rect.x + (rect.width - f32(tw)) * 0.5
+	ty := rect.y + (rect.height - f32(font)) * 0.5
+	rl.DrawText(DOVE_STATION_MARKER_LABEL, i32(tx), i32(ty), font, rl.RAYWHITE)
 }
 
 draw_dove_station_markers :: proc(g: ^Game, view: rl.Rectangle) {
