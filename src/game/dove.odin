@@ -19,12 +19,14 @@ Dove_Station_State :: enum {
 }
 
 Dove_Station :: struct {
-	chunk_index: int,
-	state:       Dove_Station_State,
-	crumb_pos:   rl.Vector2,
-	crumb_icon:  u8,
-	dove_pos:    rl.Vector2,
-	approach_t:  f32,
+	chunk_index:  int,
+	state:        Dove_Station_State,
+	crumb_pos:    rl.Vector2,
+	throw_from:   rl.Vector2,
+	crumb_icon:   u8,
+	crumb_active: bool,
+	dove_pos:     rl.Vector2,
+	approach_t:   f32,
 }
 
 Game_Dove :: struct {
@@ -44,6 +46,9 @@ Game_Dove :: struct {
 DOVE_APPROACH_SPEED :: 120.0
 DOVE_CRUMB_DELAY :: 0.15
 DOVE_EAT_DIST :: 6.0
+DOVE_BREAD_TOSS_MIN :: 40.0
+DOVE_BREAD_TOSS_MAX :: 88.0
+DOVE_BREAD_TOSS_ARC :: 12.0
 DOVE_PERCH_OFFSET_X :: 20.0
 FLY_SPEED :: 280.0
 FLY_MIN_DURATION :: 0.6
@@ -111,7 +116,7 @@ try_toss_breadcrumb :: proc(g: ^Game) -> bool {
 	if g.mode != .Playing || g.run.paused || dove_any_busy(g) {
 		return false
 	}
-	if !dove_player_at_station(g) {
+	if !dove_player_at_station(g) || g.scene.ground == nil || g.scene.player == nil {
 		return false
 	}
 	avail := person.run_stats_available(g.run.run_stats, g.run.stats_pledged)
@@ -127,16 +132,36 @@ try_toss_breadcrumb :: proc(g: ^Game) -> bool {
 		return false
 	}
 	person.stat_add(&g.run.run_stats, .Bread_Given, 1)
+	pl := g.scene.player
 	bread := assets.bread_grid()
+	icon_sz := f32(12)
+	icon_half := icon_sz * 0.5
 	st.crumb_icon = u8(rand.int_max(bread.icon_count))
-	st.crumb_pos = {
-		g.scene.player.pos.x + g.scene.player.size.x * 0.5,
-		g.scene.player.pos.y + g.scene.player.size.y,
-	}
+	pcx := pl.pos.x + pl.size.x * 0.5
+	st.throw_from = {pcx, pl.pos.y + pl.size.y * 0.35}
+	toss_dist :=
+		DOVE_BREAD_TOSS_MIN + rand.float32() * (DOVE_BREAD_TOSS_MAX - DOVE_BREAD_TOSS_MIN)
+	land_x := math.clamp(pcx + pl.facing * toss_dist, icon_half, g.view.world_width - icon_half)
+	land_y := g.scene.ground.top_y - icon_half
+	st.crumb_pos = {land_x, land_y}
+	st.crumb_active = true
 	st.state = .Crumb
 	st.approach_t = 0
 	g.dove.ready_station_idx = -1
 	return true
+}
+
+dove_crumb_draw_pos :: proc(st: ^Dove_Station) -> rl.Vector2 {
+	if st.state != .Crumb {
+		return st.crumb_pos
+	}
+	t := math.clamp(st.approach_t / DOVE_CRUMB_DELAY, 0, 1)
+	pos := rl.Vector2 {
+		math.lerp(st.throw_from.x, st.crumb_pos.x, t),
+		math.lerp(st.throw_from.y, st.crumb_pos.y, t),
+	}
+	pos.y -= math.sin(t * math.PI) * DOVE_BREAD_TOSS_ARC
+	return pos
 }
 
 dove_spawn_y :: proc(g: ^Game, chunk_idx: int) -> f32 {
@@ -173,6 +198,7 @@ dove_update_stations :: proc(g: ^Game, dt: f32) {
 			dy := st.crumb_pos.y - st.dove_pos.y
 			dist := math.sqrt(dx * dx + dy * dy)
 			if dist <= DOVE_EAT_DIST {
+				st.crumb_active = false
 				pc := g.scene.player.pos.x + g.scene.player.size.x * 0.5
 				st.dove_pos = {
 					pc + DOVE_PERCH_OFFSET_X,
@@ -236,7 +262,9 @@ first_fly_dest_chunk :: proc(g: ^Game) -> int {
 
 dove_reset_ready_station :: proc(g: ^Game) {
 	if g.dove.ready_station_idx >= 0 && g.dove.ready_station_idx < len(g.dove.stations) {
-		g.dove.stations[g.dove.ready_station_idx].state = .Idle
+		st := &g.dove.stations[g.dove.ready_station_idx]
+		st.state = .Idle
+		st.crumb_active = false
 	}
 	g.dove.ready_station_idx = -1
 }
@@ -374,16 +402,13 @@ draw_dove_world :: proc(g: ^Game, view: rl.Rectangle) {
 	bread := assets.bread_grid()
 	tex := assets.atlas(.Bread)
 	icon_sz := f32(12)
-	for st in g.dove.stations {
-		if st.state == .Crumb || st.state == .Approaching {
-			bounds := rl.Rectangle {
-				st.crumb_pos.x - icon_sz * 0.5,
-				st.crumb_pos.y - icon_sz,
-				icon_sz,
-				icon_sz,
-			}
+	for &st in g.dove.stations {
+		if st.crumb_active {
+			center := dove_crumb_draw_pos(&st)
+			half := icon_sz * 0.5
+			bounds := rl.Rectangle{center.x - half, center.y - half, icon_sz, icon_sz}
 			if rl.CheckCollisionRecs(bounds, view) {
-				food.draw_icon(tex, int(st.crumb_icon), bread.cell, bread.cols, st.crumb_pos, icon_sz)
+				food.draw_icon(tex, int(st.crumb_icon), bread.cell, bread.cols, center, icon_sz)
 			}
 		}
 		if st.state == .Approaching || st.state == .Ready {
