@@ -299,6 +299,82 @@ dove_blocks_player_control :: proc(g: ^Game) -> bool {
 	return g.dove.fly_ui_open || g.dove.flying
 }
 
+DOVE_STATION_BENCH_W :: 26.0
+DOVE_STATION_BENCH_H :: 7.0
+DOVE_STATION_POST_W :: 3.0
+DOVE_STATION_POST_H :: 18.0
+DOVE_STATION_SIGN_W :: 14.0
+DOVE_STATION_SIGN_H :: 9.0
+
+dove_station_marker_bounds :: proc(g: ^Game, chunk_idx: int) -> rl.Rectangle {
+	cx := w.chunk_center_x(g.scene.level, chunk_idx)
+	gy := g.scene.ground.top_y
+	bench_x := cx - DOVE_STATION_BENCH_W - 6
+	bench_y := gy - DOVE_STATION_BENCH_H
+	post_x := cx + 8
+	post_y := gy - DOVE_STATION_POST_H
+	sign_x := post_x + (DOVE_STATION_POST_W - DOVE_STATION_SIGN_W) * 0.5
+	sign_y := post_y - DOVE_STATION_SIGN_H + 2
+	x_min := min(bench_x, sign_x)
+	y_min := sign_y
+	x_max := max(bench_x + DOVE_STATION_BENCH_W, post_x + DOVE_STATION_POST_W)
+	y_max := gy
+	return {x_min, y_min, x_max - x_min, y_max - y_min}
+}
+
+draw_dove_station_marker :: proc(g: ^Game, chunk_idx: int) {
+	cx := w.chunk_center_x(g.scene.level, chunk_idx)
+	gy := g.scene.ground.top_y
+	bench := rl.Rectangle {
+		cx - DOVE_STATION_BENCH_W - 6,
+		gy - DOVE_STATION_BENCH_H,
+		DOVE_STATION_BENCH_W,
+		DOVE_STATION_BENCH_H,
+	}
+	post_x := cx + 8
+	post := rl.Rectangle{post_x, gy - DOVE_STATION_POST_H, DOVE_STATION_POST_W, DOVE_STATION_POST_H}
+	sign := rl.Rectangle {
+		post_x + (DOVE_STATION_POST_W - DOVE_STATION_SIGN_W) * 0.5,
+		post.y - DOVE_STATION_SIGN_H + 2,
+		DOVE_STATION_SIGN_W,
+		DOVE_STATION_SIGN_H,
+	}
+	bench_fill := rl.Color{101, 67, 33, 255}
+	bench_top := rl.Color{139, 90, 43, 255}
+	post_fill := rl.Color{80, 55, 30, 255}
+	sign_fill := rl.Color{245, 235, 210, 255}
+	ink := rl.Color{40, 35, 30, 255}
+	rl.DrawRectangleRec(bench, bench_fill)
+	rl.DrawRectangle(i32(bench.x), i32(bench.y - 2), i32(bench.width), 2, bench_top)
+	rl.DrawRectangleRec(post, post_fill)
+	rl.DrawRectangleRec(sign, sign_fill)
+	rl.DrawRectangleLinesEx(bench, 1, ink)
+	rl.DrawRectangleLinesEx(post, 1, ink)
+	rl.DrawRectangleLinesEx(sign, 1, ink)
+	// Simple dove glyph on sign (small triangle + circle placeholder)
+	scx := sign.x + sign.width * 0.5
+	scy := sign.y + sign.height * 0.55
+	rl.DrawCircleV({scx, scy}, 2, ink)
+	rl.DrawTriangle(
+		{scx - 4, scy + 1},
+		{scx - 1, scy - 2},
+		{scx - 1, scy + 2},
+		ink,
+	)
+}
+
+draw_dove_station_markers :: proc(g: ^Game, view: rl.Rectangle) {
+	if g.scene.level == nil || g.scene.ground == nil {
+		return
+	}
+	for chunk_idx in g.dove.station_chunks {
+		bounds := dove_station_marker_bounds(g, chunk_idx)
+		if rl.CheckCollisionRecs(bounds, view) {
+			draw_dove_station_marker(g, chunk_idx)
+		}
+	}
+}
+
 draw_dove_sprite :: proc(pos: rl.Vector2, wing_phase: f32) {
 	body_col := rl.Color{245, 245, 250, 255}
 	wing_col := rl.Color{220, 220, 228, 255}

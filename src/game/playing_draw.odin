@@ -18,6 +18,7 @@ draw_playing :: proc(g: ^Game) {
 		if g.scene.ground != nil {
 			rl.DrawRectangleV(g.scene.ground.pos, g.scene.ground.size, rl.BROWN)
 		}
+		draw_dove_station_markers(g, view)
 		person.draw_people(g.scene.people, view)
 		person.draw_food_bubbles(g.scene.people, view)
 		person.draw_person_emotes(g.scene.people, view)
