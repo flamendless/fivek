@@ -241,6 +241,7 @@ draw_tutorial :: proc(g: ^Game) {
 
 	rl.BeginMode2D(g.cameras.ui_camera)
 	draw_title_pattern_bg(g)
+	draw_menu_ambient_fx(g)
 
 	if g.tutorial.crowd != nil && g.tutorial.player != nil {
 		view := tutorial_view_rect(g)

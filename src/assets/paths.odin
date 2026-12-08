@@ -4,6 +4,7 @@ SPLASH_LOGO_PATH :: "assets/flamendless_logo.png"
 TITLE_FONT_PATH :: "assets/fonts/sholom/Sholom-Yz3J4.ttf"
 
 FISH_ATLAS_PATH :: "assets/fishes/fishes.png"
+BIRD_SHEET_PATH :: "assets/birds/bird.png"
 BREAD_ATLAS_PATH :: "assets/breads/breads.png"
 SOCIAL_ATLAS_PATH :: "assets/social/atlas.png"
 
