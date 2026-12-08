@@ -1,0 +1,219 @@
+// Reconstructed from the previously published fivek-browser-debug-win64.zip
+// (Google Drive, modified 2026-12-07 23:04 PHT). The repo's run.sh expects
+// web/fivek_storage.js but .gitignore ("web/*") excludes it, so it is not committed.
+addToLibrary({
+  fivek_achievements_storage_get: function(buf, max_len) {
+		var s = localStorage.getItem("fivek:achievements");
+		if (!s) {
+			return 0;
+		}
+		stringToUTF8(s, buf, max_len);
+		return lengthBytesUTF8(s);
+	},
+
+  fivek_achievements_storage_get_len: function() {
+		var s = localStorage.getItem("fivek:achievements");
+		if (!s) {
+			return 0;
+		}
+		return lengthBytesUTF8(s);
+	},
+
+  fivek_achievements_storage_set: function(ptr) {
+		localStorage.setItem("fivek:achievements", UTF8ToString(ptr));
+	},
+
+  fivek_career_storage_get: function(buf, max_len) {
+		var s = localStorage.getItem("fivek:career_stats");
+		if (!s) {
+			return 0;
+		}
+		stringToUTF8(s, buf, max_len);
+		return lengthBytesUTF8(s);
+	},
+
+  fivek_career_storage_get_len: function() {
+		var s = localStorage.getItem("fivek:career_stats");
+		if (!s) {
+			return 0;
+		}
+		return lengthBytesUTF8(s);
+	},
+
+  fivek_career_storage_set: function(ptr) {
+		localStorage.setItem("fivek:career_stats", UTF8ToString(ptr));
+	},
+
+  fivek_intro_prefs_storage_get: function(buf, max_len) {
+		var s = localStorage.getItem("fivek:intro_prefs");
+		if (!s) {
+			return 0;
+		}
+		stringToUTF8(s, buf, max_len);
+		return lengthBytesUTF8(s);
+	},
+
+  fivek_intro_prefs_storage_get_len: function() {
+		var s = localStorage.getItem("fivek:intro_prefs");
+		if (!s) {
+			return 0;
+		}
+		return lengthBytesUTF8(s);
+	},
+
+  fivek_intro_prefs_storage_set: function(ptr) {
+		localStorage.setItem("fivek:intro_prefs", UTF8ToString(ptr));
+	},
+
+  fivek_open_url: function(ptr) {
+		window.open(UTF8ToString(ptr), "_blank", "noopener,noreferrer");
+	},
+
+  fivek_web_storage_get: function(buf, max_len) {
+		var s = localStorage.getItem("fivek:save_fivek.bin");
+		if (!s) {
+			return 0;
+		}
+		stringToUTF8(s, buf, max_len);
+		return lengthBytesUTF8(s);
+	},
+
+  fivek_web_storage_get_len: function() {
+		var s = localStorage.getItem("fivek:save_fivek.bin");
+		if (!s) {
+			return 0;
+		}
+		return lengthBytesUTF8(s);
+	},
+
+  fivek_web_storage_remove: function() {
+		localStorage.removeItem("fivek:save_fivek.bin");
+	},
+
+  fivek_web_storage_set: function(ptr) {
+		localStorage.setItem("fivek:save_fivek.bin", UTF8ToString(ptr));
+	},
+
+  web_set_system_cursor_visible: function(visible) {
+		var canvas = Module.canvas;
+		if (!canvas) return;
+		canvas.style.cursor = visible ? "default" : "none";
+	},
+
+  web_viewport_is_fullscreen: function() {
+		return window.__fivekFullscreen ? 1 : 0;
+	},
+
+  $fivek_viewport_client_size: function() {
+		var w = window.innerWidth | 0;
+		var h = window.innerHeight | 0;
+		if (window.visualViewport) {
+			w = window.visualViewport.width | 0;
+			h = window.visualViewport.height | 0;
+		}
+		return { w: Math.max(1, w), h: Math.max(1, h) };
+	},
+  $fivek_sync_fullscreen_canvas: function() {
+		if (!window.__fivekFullscreen) {
+			return;
+		}
+		var canvas = Module.canvas;
+		if (!canvas) {
+			return;
+		}
+		var s = fivek_viewport_client_size();
+		if (canvas.width !== s.w) {
+			canvas.width = s.w;
+		}
+		if (canvas.height !== s.h) {
+			canvas.height = s.h;
+		}
+	},
+  $fivek_ensure_viewport_resize_hook: function() {
+		if (window.__fivekViewportResizeHooked) {
+			return;
+		}
+		window.__fivekViewportResizeHooked = true;
+		var on_resize = function () {
+			if (!window.__fivekFullscreen) {
+				return;
+			}
+			fivek_sync_fullscreen_canvas();
+		};
+		window.addEventListener("resize", on_resize);
+		if (window.visualViewport) {
+			window.visualViewport.addEventListener("resize", on_resize);
+		}
+	},
+
+  $fivek_apply_fullscreen_layout: function(enabled) {
+		window.__fivekFullscreen = !!enabled;
+		var canvas = Module.canvas;
+		if (!canvas) {
+			return;
+		}
+		var html = document.documentElement;
+		var body = document.body;
+		if (enabled) {
+			fivek_ensure_viewport_resize_hook();
+			html.style.overflow = "hidden";
+			html.style.width = "100%";
+			html.style.height = "100%";
+			body.style.overflow = "hidden";
+			body.style.margin = "0";
+			body.style.padding = "0";
+			body.style.width = "100%";
+			body.style.height = "100%";
+			body.style.display = "block";
+			body.style.minHeight = "";
+			body.style.alignItems = "";
+			body.style.justifyContent = "";
+			canvas.style.position = "fixed";
+			canvas.style.left = "0";
+			canvas.style.top = "0";
+			canvas.style.width = "100%";
+			canvas.style.height = "100%";
+			canvas.style.maxWidth = "none";
+			canvas.style.maxHeight = "none";
+			fivek_sync_fullscreen_canvas();
+		} else {
+			html.style.width = "";
+			html.style.height = "";
+			body.style.display = "flex";
+			body.style.alignItems = "center";
+			body.style.justifyContent = "center";
+			body.style.minHeight = "100vh";
+			canvas.style.position = "";
+			canvas.style.left = "";
+			canvas.style.top = "";
+			canvas.width = 960;
+			canvas.height = 540;
+			canvas.style.width = canvas.width + "px";
+			canvas.style.height = canvas.height + "px";
+			canvas.style.maxWidth = "";
+			canvas.style.maxHeight = "";
+		}
+		window.dispatchEvent(new Event("resize"));
+	},
+  web_viewport_set_fullscreen: function(enabled) {
+		fivek_apply_fullscreen_layout(!!enabled);
+	},
+
+  web_viewport_size: function(out_w, out_h) {
+		if (window.__fivekFullscreen) {
+			var s = fivek_viewport_client_size();
+			HEAP32[out_w >> 2] = s.w;
+			HEAP32[out_h >> 2] = s.h;
+			return;
+		}
+		var canvas = Module.canvas;
+		if (canvas) {
+			HEAP32[out_w >> 2] = canvas.width;
+			HEAP32[out_h >> 2] = canvas.height;
+		} else {
+			var s = fivek_viewport_client_size();
+			HEAP32[out_w >> 2] = s.w;
+			HEAP32[out_h >> 2] = s.h;
+		}
+	},
+});
