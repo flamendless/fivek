@@ -28,6 +28,7 @@ See [assets/LICENSE](assets/LICENSE) for third-party terms. Pack sources:
 - [(8-Direction) 16x16 Character Template](https://5yvalia.itch.io/16x16-character-template-8-direction)
 - [Nature Landscape Free Pixel Art](https://free-game-assets.itch.io/nature-landscapes-free-pixel-art)
 - [16x16 freshwater and saltwater fish icons](https://pixel-late.itch.io/16x16-freshwater-and-saltwater-fish-icons) - icons combined into an atlas texture.
+- [Pixel Art Bird 16x16](https://ma9ici4n.itch.io/pixel-art-bird-16x16) — dove and menu ambient birds (`assets/birds/`)
 - [Free Bread | 32x32 Pixel Art Bread Assets](https://yuu63.itch.io/free-bread-32x32-pixel-art-bread-assets)
 - [Gems / Coins Free](https://laredgames.itch.io/gems-coins-free) - first frame extracted per spritesheet (16×16).
 - [Leather Sandals](https://freegamesprites.com/en/assets/sandals-leather)
