@@ -26,8 +26,7 @@ draw_title :: proc(g: ^Game) {
 	rl.BeginMode2D(g.cameras.ui_camera)
 
 	draw_title_pattern_bg(g)
-
-	title_fx_draw_fish(g)
+	draw_menu_ambient_fx(g)
 
 	top := f32(ui_px(g, 32))
 	headline_gap := f32(ui_px(g, 4))

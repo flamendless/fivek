@@ -4,9 +4,6 @@ import rl "vendor:raylib"
 import "../social"
 
 update_title :: proc(g: ^Game) {
-	dt := rl.GetFrameTime()
-	title_fx_update(g, dt, g.title.settings_open)
-
 	if g.title.settings_open {
 		mouse := ui_mouse_game_pos(g)
 		clicked := rl.IsMouseButtonPressed(.LEFT)

@@ -223,6 +223,7 @@ draw_stats :: proc(g: ^Game) {
 	c := &g.career
 	rl.BeginMode2D(g.cameras.ui_camera)
 	draw_title_pattern_bg(g)
+	draw_menu_ambient_fx(g)
 
 	header_y := f32(ui_px(g, 20))
 	title_draw_centered_default_outlined(g, "Career stats", header_y, STATS_HEADER_DESIGN, rl.WHITE, rl.BLACK)

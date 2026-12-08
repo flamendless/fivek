@@ -27,6 +27,9 @@ Dove_Station :: struct {
 	crumb_active: bool,
 	dove_pos:     rl.Vector2,
 	approach_t:   f32,
+	dove_anim_t:  f32,
+	eat_timer:    f32,
+	facing_left:  bool,
 }
 
 Game_Dove :: struct {
@@ -41,6 +44,7 @@ Game_Dove :: struct {
 	fly_from_x:         f32,
 	fly_dest_chunk:     int,
 	ready_station_idx:  int,
+	ride_anim_t:        f32,
 }
 
 DOVE_APPROACH_SPEED :: 120.0
@@ -191,21 +195,28 @@ dove_update_stations :: proc(g: ^Game, dt: f32) {
 			if st.approach_t >= DOVE_CRUMB_DELAY {
 				cx := w.chunk_center_x(g.scene.level, st.chunk_index)
 				st.dove_pos = {cx, dove_spawn_y(g, st.chunk_index)}
+				st.facing_left = st.crumb_pos.x < st.dove_pos.x
 				st.state = .Approaching
 			}
 		case .Approaching:
 			dx := st.crumb_pos.x - st.dove_pos.x
 			dy := st.crumb_pos.y - st.dove_pos.y
 			dist := math.sqrt(dx * dx + dy * dy)
-			if dist <= DOVE_EAT_DIST {
-				st.crumb_active = false
-				pc := g.scene.player.pos.x + g.scene.player.size.x * 0.5
-				st.dove_pos = {
-					pc + DOVE_PERCH_OFFSET_X,
-					dove_perch_y(g),
+			if st.eat_timer > 0 {
+				st.eat_timer -= dt
+				if st.eat_timer <= 0 {
+					st.crumb_active = false
+					pc := g.scene.player.pos.x + g.scene.player.size.x * 0.5
+					st.dove_pos = {
+						pc + DOVE_PERCH_OFFSET_X,
+						dove_perch_y(g),
+					}
+					st.state = .Ready
+					g.dove.ready_station_idx = i
 				}
-				st.state = .Ready
-				g.dove.ready_station_idx = i
+			} else if dist <= DOVE_EAT_DIST {
+				st.dove_pos = st.crumb_pos
+				st.eat_timer = f32(assets.BIRD_EAT_FRAMES) / assets.BIRD_ANIM_FPS
 			} else {
 				step := DOVE_APPROACH_SPEED * dt
 				if step >= dist {
@@ -213,10 +224,15 @@ dove_update_stations :: proc(g: ^Game, dt: f32) {
 				} else {
 					st.dove_pos.x += dx / dist * step
 					st.dove_pos.y += dy / dist * step
+					st.facing_left = dx < 0
 				}
 			}
 		case .Ready:
 		}
+		st.dove_anim_t += dt
+	}
+	if g.dove.flying {
+		g.dove.ride_anim_t += dt
 	}
 }
 
@@ -265,6 +281,7 @@ dove_reset_ready_station :: proc(g: ^Game) {
 		st := &g.dove.stations[g.dove.ready_station_idx]
 		st.state = .Idle
 		st.crumb_active = false
+		st.eat_timer = 0
 	}
 	g.dove.ready_station_idx = -1
 }
@@ -387,12 +404,33 @@ draw_dove_station_markers :: proc(g: ^Game, view: rl.Rectangle) {
 	}
 }
 
-DOVE_SPRITE_RADIUS :: 5.0
+DOVE_DRAW_SIZE :: 18.0
 
-draw_dove_sprite :: proc(pos: rl.Vector2) {
-	// ponytail: placeholder until dove atlas exists
-	rl.DrawCircleV(pos, DOVE_SPRITE_RADIUS, rl.WHITE)
-	rl.DrawCircleLinesV(pos, DOVE_SPRITE_RADIUS, rl.BLACK)
+draw_dove_sprite_at :: proc(pos: rl.Vector2, anim_t: f32, kind: u8, facing_left: bool) {
+	if !assets.bird_ready() {
+		return
+	}
+	src: rl.Rectangle
+	switch kind {
+	case 0:
+		frame := assets.bird_fly_frame_index(anim_t)
+		src = assets.bird_fly_src(frame)
+	case 1:
+		frame := assets.bird_eat_frame_index(anim_t)
+		src = assets.bird_eat_src(frame)
+	case:
+		frame := assets.bird_idle_frame_index(anim_t)
+		src = assets.bird_idle_src(frame)
+	}
+	assets.draw_bird(pos, src, DOVE_DRAW_SIZE, facing_left)
+}
+
+draw_dove_station_sprite :: proc(st: ^Dove_Station) {
+	kind: u8 = 2
+	if st.state == .Approaching {
+		kind = st.eat_timer > 0 ? 1 : 0
+	}
+	draw_dove_sprite_at(st.dove_pos, st.dove_anim_t, kind, st.facing_left)
 }
 
 draw_dove_world :: proc(g: ^Game, view: rl.Rectangle) {
@@ -415,7 +453,7 @@ draw_dove_world :: proc(g: ^Game, view: rl.Rectangle) {
 			dpos := st.dove_pos
 			db := rl.Rectangle{dpos.x - 10, dpos.y - 10, 20, 20}
 			if rl.CheckCollisionRecs(db, view) {
-				draw_dove_sprite(dpos)
+				draw_dove_station_sprite(&st)
 			}
 		}
 	}
@@ -425,7 +463,10 @@ draw_dove_world :: proc(g: ^Game, view: rl.Rectangle) {
 			g.scene.player.pos.y - 6,
 		}
 		if rl.CheckCollisionPointRec(pc, view) {
-			draw_dove_sprite(pc)
+			dest_x := w.chunk_center_x(g.scene.level, g.dove.fly_dest_chunk)
+			from_x := g.dove.fly_from_x + g.scene.player.size.x * 0.5
+			facing_left := dest_x < from_x
+			draw_dove_sprite_at(pc, g.dove.ride_anim_t, 0, facing_left)
 		}
 	}
 }

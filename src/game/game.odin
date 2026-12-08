@@ -224,8 +224,8 @@ update :: proc(g: ^Game) {
 			debug_queue_random_achievement_toast(g)
 		}
 	}
-	title_like := g.mode == .Title
-	if title_like {
+	menu_fx := menu_fx_mode(g.mode)
+	if menu_fx {
 		title_fx_on_enter(g)
 	} else {
 		title_fx_on_leave(g)
@@ -249,6 +249,11 @@ update :: proc(g: ^Game) {
 		update_post_game(g)
 	case .Credits:
 		update_credits(g)
+	}
+
+	if menu_fx && assets.gameplay_ready() {
+		frozen := g.mode == .Title && g.title.settings_open
+		title_fx_update(g, rl.GetFrameTime(), frozen)
 	}
 
 	if pattern_screen_mode(g.mode) && g.mode != pattern_screen_last_mode {

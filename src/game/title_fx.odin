@@ -22,6 +22,12 @@ TITLE_FX_MAX_FISH :: 12
 TITLE_FX_EDGE_MARGIN :: 20.0
 TITLE_FX_BREAD_DESIGN :: 24
 TITLE_FX_FISH_BASE_DESIGN :: 24
+TITLE_FX_BIRD_SPAWN_MIN :: 2.5
+TITLE_FX_BIRD_SPAWN_MAX :: 5.0
+TITLE_FX_MAX_BIRDS :: 4
+TITLE_FX_BIRD_BASE_DESIGN :: 20
+TITLE_FX_BIRD_Y_MIN :: 0.35
+TITLE_FX_BIRD_Y_MAX :: 0.55
 
 Title_Fx_Edge :: enum {
 	Left,
@@ -40,14 +46,26 @@ Title_Fish :: struct {
 	path_len:  f32,
 }
 
+Title_Bird :: struct {
+	start:        rl.Vector2,
+	end:          rl.Vector2,
+	t:            f32,
+	speed:        f32,
+	path_len:     f32,
+	anim_t:       f32,
+	facing_left:  bool,
+}
+
 Game_Title_Fx :: struct {
-	active:           bool,
-	bread_icon:       int,
-	miss_streak:      int,
-	spawn_cooldown:   f32,
-	wave_pending:     int,
-	stagger_cooldown: f32,
-	fish:             [dynamic]Title_Fish,
+	active:             bool,
+	bread_icon:         int,
+	miss_streak:        int,
+	spawn_cooldown:     f32,
+	wave_pending:       int,
+	stagger_cooldown:   f32,
+	fish:               [dynamic]Title_Fish,
+	bird_spawn_cooldown: f32,
+	birds:              [dynamic]Title_Bird,
 }
 
 title_fx_randomize_bread :: proc(g: ^Game, reason: cstring) {
@@ -63,6 +81,72 @@ title_fx_next_spawn_delay :: proc() -> f32 {
 
 title_fx_next_stagger_delay :: proc() -> f32 {
 	return rand.float32() * (TITLE_FX_STAGGER_MAX - TITLE_FX_STAGGER_MIN) + TITLE_FX_STAGGER_MIN
+}
+
+title_fx_next_bird_spawn_delay :: proc() -> f32 {
+	return rand.float32() * (TITLE_FX_BIRD_SPAWN_MAX - TITLE_FX_BIRD_SPAWN_MIN) + TITLE_FX_BIRD_SPAWN_MIN
+}
+
+title_fx_bird_span_y :: proc(g: ^Game) -> (y_min, y_max: f32) {
+	h := g.view.game_size.y
+	return h * TITLE_FX_BIRD_Y_MIN, h * TITLE_FX_BIRD_Y_MAX
+}
+
+title_fx_spawn_one_bird :: proc(g: ^Game) -> bool {
+	fx := &g.title.fx
+	if !assets.bird_ready() || len(fx.birds) >= TITLE_FX_MAX_BIRDS {
+		return false
+	}
+	w := g.view.game_size.x
+	y_min, y_max := title_fx_bird_span_y(g)
+	y := y_min + rand.float32() * (y_max - y_min)
+	m: f32 = TITLE_FX_EDGE_MARGIN
+	from_left := rand.int_max(2) == 0
+	start: rl.Vector2
+	end: rl.Vector2
+	if from_left {
+		start = {-m, y}
+		end = {w + m, y + rand.float32() * 16 - 8}
+	} else {
+		start = {w + m, y}
+		end = {-m, y + rand.float32() * 16 - 8}
+	}
+	path_len := max(rl.Vector2Distance(start, end), 1.0)
+	speed := rand.float32() * 80 + 100
+	append(
+		&fx.birds,
+		Title_Bird {
+			start = start,
+			end = end,
+			t = 0,
+			speed = speed,
+			path_len = path_len,
+			facing_left = !from_left,
+		},
+	)
+	return true
+}
+
+title_fx_try_spawn_bird :: proc(g: ^Game) {
+	if rand.int_max(100) < 40 {
+		return
+	}
+	title_fx_spawn_one_bird(g)
+}
+
+title_fx_destroy_bird :: proc(g: ^Game, i: int) {
+	ordered_remove(&g.title.fx.birds, i)
+}
+
+title_fx_destroy_all_birds :: proc(g: ^Game) {
+	fx := &g.title.fx
+	for i := len(fx.birds) - 1; i >= 0; i -= 1 {
+		title_fx_destroy_bird(g, i)
+	}
+}
+
+title_fx_bird_pos :: proc(b: ^Title_Bird) -> rl.Vector2 {
+	return title_fx_lerp(b.start, b.end, b.t)
 }
 
 title_fx_lerp :: proc(a, b: rl.Vector2, t: f32) -> rl.Vector2 {
@@ -258,8 +342,10 @@ title_fx_reset :: proc(g: ^Game) {
 	fx.bread_icon = -1
 	title_fx_randomize_bread(g, "reset")
 	fx.spawn_cooldown = title_fx_next_spawn_delay()
+	fx.bird_spawn_cooldown = title_fx_next_bird_spawn_delay()
 	fx.wave_pending = 0
 	fx.stagger_cooldown = 0
+	title_fx_destroy_all_birds(g)
 	log.infof("title fx: reset miss_streak=0 next_spawn_in=%.2fs", fx.spawn_cooldown)
 }
 
@@ -280,6 +366,7 @@ title_fx_on_leave :: proc(g: ^Game) {
 	}
 	log.info("title fx: leave title")
 	title_fx_destroy_all_fish(g, "leave")
+	title_fx_destroy_all_birds(g)
 	fx.active = false
 }
 
@@ -325,6 +412,11 @@ title_fx_update :: proc(g: ^Game, dt: f32, frozen: bool) {
 			fx.spawn_cooldown = next
 			title_fx_try_spawn(g)
 		}
+		fx.bird_spawn_cooldown -= dt
+		if fx.bird_spawn_cooldown <= 0 {
+			fx.bird_spawn_cooldown = title_fx_next_bird_spawn_delay()
+			title_fx_try_spawn_bird(g)
+		}
 		if fx.wave_pending > 0 {
 			fx.stagger_cooldown -= dt
 			title_fx_tick_wave_spawn(g)
@@ -359,6 +451,39 @@ title_fx_update :: proc(g: ^Game, dt: f32, frozen: bool) {
 			)
 			title_fx_destroy_fish(g, i, "miss")
 		}
+	}
+
+	for i := len(fx.birds) - 1; i >= 0; i -= 1 {
+		b := &fx.birds[i]
+		if !frozen {
+			b.t += (b.speed * dt) / b.path_len
+			b.anim_t += dt
+		}
+		if b.t >= 1.0 {
+			pos := title_fx_bird_pos(b)
+			half := f32(ui_px(g, TITLE_FX_BIRD_BASE_DESIGN)) * 0.5
+			if title_fx_fish_fully_outside(g, pos, half) {
+				title_fx_destroy_bird(g, i)
+			}
+		}
+	}
+}
+
+draw_menu_ambient_fx :: proc(g: ^Game) {
+	title_fx_draw_fish(g)
+	title_fx_draw_birds(g)
+}
+
+title_fx_draw_birds :: proc(g: ^Game) {
+	if !assets.bird_ready() {
+		return
+	}
+	draw_size := f32(ui_px(g, TITLE_FX_BIRD_BASE_DESIGN))
+	for &b in g.title.fx.birds {
+		pos := title_fx_bird_pos(&b)
+		frame := assets.bird_fly_frame_index(b.anim_t)
+		src := assets.bird_fly_src(frame)
+		assets.draw_bird(pos, src, draw_size, b.facing_left)
 	}
 }
 

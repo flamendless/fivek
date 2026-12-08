@@ -14,6 +14,8 @@ load_gameplay :: proc() {
 	ok = ok && fish_ok
 	_, bread_ok := acquire_texture(BREAD_ATLAS_PATH, OPT_POINT_CLAMP)
 	ok = ok && bread_ok
+	_, bird_ok := acquire_texture(BIRD_SHEET_PATH, OPT_POINT_CLAMP)
+	ok = ok && bird_ok
 	for i in 0 ..< COIN_ICON_COUNT {
 		_, coin_ok := acquire_texture(COIN_PATHS[i], OPT_POINT_CLAMP)
 		ok = ok && coin_ok
@@ -40,6 +42,7 @@ release_gameplay_textures :: proc() {
 	release_emote_textures()
 	release_texture(FISH_ATLAS_PATH)
 	release_texture(BREAD_ATLAS_PATH)
+	release_texture(BIRD_SHEET_PATH)
 	for i in 0 ..< COIN_ICON_COUNT {
 		release_texture(COIN_PATHS[i])
 	}

@@ -109,12 +109,23 @@ refresh_title_pattern :: proc(g: ^Game) {
 }
 
 pattern_screen_mode :: proc(mode: Game_Mode) -> bool {
-	return mode == .Title || mode == .Stats || mode == .Achievements || mode == .Tutorial || mode == .Credits
+	return (
+		mode == .Title ||
+		mode == .Stats ||
+		mode == .Achievements ||
+		mode == .Tutorial ||
+		mode == .Credits
+	)
+}
+
+menu_fx_mode :: proc(mode: Game_Mode) -> bool {
+	return pattern_screen_mode(mode)
 }
 
 unload_title_assets :: proc(g: ^Game) {
 	title_fx_on_leave(g)
 	delete(g.title.fx.fish)
+	delete(g.title.fx.birds)
 	pattern_bg.destroy(g.title.pattern)
 	g.title.pattern = nil
 }

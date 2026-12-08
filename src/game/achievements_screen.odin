@@ -305,6 +305,7 @@ achievements_draw_wrapped :: proc(text: cstring, x, y, max_w, font, line_step: i
 draw_achievements :: proc(g: ^Game) {
 	rl.BeginMode2D(g.cameras.ui_camera)
 	draw_title_pattern_bg(g)
+	draw_menu_ambient_fx(g)
 
 	header_y := f32(ui_px(g, 16))
 	title_draw_centered_default_outlined(g, "Achievements", header_y, ACHIEVEMENTS_HEADER_DESIGN, rl.WHITE, rl.BLACK)

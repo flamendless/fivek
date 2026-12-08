@@ -1,0 +1,7 @@
+Pixel Art Bird 16x16 by ma9ici4n
+https://ma9ici4n.itch.io/pixel-art-bird-16x16
+
+Free for commercial and non-commercial use. Credit is appreciated but not required.
+You may not redistribute or resell these assets as standalone files.
+
+Sheet layout: 128×48 px, 16×16 cells — see src/assets/bird.odin for frame indices.

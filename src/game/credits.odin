@@ -9,7 +9,7 @@ import "../person"
 import "../social"
 import "../theme"
 
-CREDIT_ASSET_COUNT :: 13
+CREDIT_ASSET_COUNT :: 14
 
 CREDITS_ATTR_FONT_DESIGN :: 18
 CREDITS_ASSET_BASE_DESIGN :: 28
@@ -40,6 +40,7 @@ CREDIT_ASSETS: []Credit_Asset = {
 	{"Rough Textures", "https://dijonpickle.itch.io/seamless-rough-textures"},
 	{"Cozy UI Kit LITE", "https://glintapps.itch.io/cozy-ui-kit-lite-free"},
 	{"Emote Bubbles", "https://northleafstudio.itch.io/free-16x16-emote-bubbles"},
+	{"Pixel Art Bird 16x16", "https://ma9ici4n.itch.io/pixel-art-bird-16x16"},
 }
 
 Credit_Asset_Runtime :: struct {
@@ -281,6 +282,7 @@ draw_credits :: proc(g: ^Game) {
 
 	rl.BeginMode2D(g.cameras.ui_camera)
 	draw_title_pattern_bg(g)
+	draw_menu_ambient_fx(g)
 	if g.credits.crowd != nil {
 		view := rl.Rectangle{0, 0, g.view.game_size.x, g.view.game_size.y}
 		person.draw_crowd_scene(g.credits.crowd, view, g.credits.hovered_apostle)
