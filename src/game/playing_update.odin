@@ -91,14 +91,14 @@ update_playing :: proc(g: ^Game) {
 		interact_radius = g.defs.interact_radius + bonuses.interact_radius_add
 	}
 
-	t_down := input.key_down(.T)
 	fish_down := input.key_down(.F)
 	bread_down := input.key_down(.B)
 	e_down := input.key_down(.E)
-	if t_down && !g.input.t_was_down {
-		try_toss_breadcrumb(g)
+	if input.key_pressed(.T) {
+		if !try_toss_breadcrumb(g) {
+			try_open_dove_fly_map(g)
+		}
 	}
-	g.input.t_was_down = t_down
 	g.input.interact_index = person.nearest_interact_index(
 		g.scene.people,
 		g.scene.player.pos,
@@ -141,7 +141,7 @@ update_playing :: proc(g: ^Game) {
 	if pickup_pressed {
 		if currency.try_pickup(&g.run.dropped_coins, pos, size, interact_radius, &g.run.coins) {
 			achievements.try_unlock(&g.ach_state, &g.achievement_pending, .MothDothCorrupt)
-		} else if e_down && !g.input.e_was_down && try_open_dove_fly_map(g, interact_radius) {
+		} else if e_down && !g.input.e_was_down && try_open_dove_fly_map(g) {
 			g.input.e_was_down = e_down
 			dove_update_stations(g, dt)
 			maybe_persist_on_chunk_change(g)

@@ -21,7 +21,13 @@ dove_map_layout :: proc(g: ^Game) -> (panel, grid: rl.Rectangle, cols: int, cell
 	pad := f32(ui_px(g, DOVE_MAP_PANEL_PAD_DESIGN))
 	gap := f32(ui_px(g, DOVE_MAP_CELL_PAD_DESIGN))
 	min_cell := f32(ui_px(g, DOVE_MAP_MIN_CELL_DESIGN))
-	max_grid_w := g.view.game_size.x - pad * 4
+	chrome_h := f32(ui_px(g, 52))
+	margin := pad * 2
+	max_grid_w := g.view.game_size.x - margin
+	max_grid_h := g.view.game_size.y - margin - chrome_h - pad
+	if max_grid_h < min_cell {
+		max_grid_h = min_cell
+	}
 	max_cols := int((max_grid_w + gap) / (min_cell + gap))
 	if max_cols < 1 {
 		max_cols = 1
@@ -32,18 +38,25 @@ dove_map_layout :: proc(g: ^Game) -> (panel, grid: rl.Rectangle, cols: int, cell
 	}
 	rows := (cc + cols - 1) / cols
 	cell_w = (max_grid_w - f32(cols - 1) * gap) / f32(cols)
-	cell_w = max(cell_w, min_cell)
+	cell_h_lim := (max_grid_h - f32(rows - 1) * gap) / f32(rows)
+	cell_w = min(cell_w, cell_h_lim)
+	if cell_w < 4 {
+		cell_w = 4
+	}
 	cell_h = cell_w
 	grid_w := f32(cols)*cell_w + f32(cols - 1) * gap
 	grid_h := f32(rows)*cell_h + f32(rows - 1) * gap
 	panel_w := grid_w + pad * 2
-	panel_h := grid_h + pad * 2 + f32(ui_px(g, 52))
-	panel = {
-		(g.view.game_size.x - panel_w) * 0.5,
-		(g.view.game_size.y - panel_h) * 0.5,
-		panel_w,
-		panel_h,
+	panel_h := grid_h + pad * 2 + chrome_h
+	panel_x := (g.view.game_size.x - panel_w) * 0.5
+	panel_y := (g.view.game_size.y - panel_h) * 0.5
+	if panel_y < margin * 0.5 {
+		panel_y = margin * 0.5
 	}
+	if panel_y + panel_h > g.view.game_size.y - margin * 0.5 {
+		panel_y = g.view.game_size.y - margin*0.5 - panel_h
+	}
+	panel = {panel_x, panel_y, panel_w, panel_h}
 	content := ui_assets.wood_panel_content(panel, 0)
 	grid = {
 		content.x + (content.width - grid_w) * 0.5,
@@ -250,18 +263,23 @@ draw_dove_fly_map :: proc(g: ^Game) {
 }
 
 draw_dove_station_hint :: proc(g: ^Game) {
-	if g.mode != .Playing || g.run.paused || dove_any_busy(g) {
+	if g.mode != .Playing || g.run.paused || g.dove.flying || g.dove.fly_ui_open {
 		return
 	}
-	if !dove_player_at_station(g) {
+	if dove_ready_in_interact_range(g) {
+		font := ui_font(g, 10)
+		msg: cstring = "T or E — fly with dove"
+		w := rl.MeasureText(msg, font)
+		rl.BeginMode2D(g.cameras.ui_camera)
+		rl.DrawText(msg, (i32(g.view.game_size.x)-w)/2, i32(g.view.game_size.y)-font-ui_px(g, 40), font, rl.LIGHTGRAY)
+		rl.EndMode2D()
+		return
+	}
+	if dove_local_station_busy(g) || !dove_player_at_station(g) {
 		return
 	}
 	si := dove_station_index_for_chunk(g, player_chunk(g))
 	if si < 0 || g.dove.stations[si].state != .Idle {
-		return
-	}
-	avail := person.run_stats_available(g.run.run_stats, g.run.stats_pledged)
-	if avail.bread_given == 0 {
 		return
 	}
 	font := ui_font(g, 10)

@@ -60,16 +60,28 @@ bird_eat_src :: proc(frame: int) -> rl.Rectangle {
 	return bird_sheet_src(col, BIRD_EAT_ROW)
 }
 
-draw_bird :: proc(center: rl.Vector2, src: rl.Rectangle, draw_size: f32, flip_x: bool) {
+// Fly frames are centered in the cell; idle/eat are drawn toward the top (feet near cell bottom).
+BIRD_FLY_ORIGIN_NORM :: rl.Vector2{0.5, 0.5}
+BIRD_IDLE_ORIGIN_NORM :: rl.Vector2{0.5, 0.84}
+BIRD_EAT_ORIGIN_NORM :: rl.Vector2{0.5, 0.80}
+
+draw_bird :: proc(
+	center: rl.Vector2,
+	src: rl.Rectangle,
+	draw_size: f32,
+	flip_x: bool,
+	origin_norm: rl.Vector2 = BIRD_FLY_ORIGIN_NORM,
+) {
 	tex := bird_texture()
 	if tex.id == 0 {
 		return
 	}
 	half := draw_size * 0.5
 	dest := rl.Rectangle{center.x - half, center.y - half, draw_size, draw_size}
+	origin := rl.Vector2{origin_norm.x * draw_size, origin_norm.y * draw_size}
+	draw_src := src
 	if flip_x {
-		dest.width = -dest.width
+		draw_src.width = -draw_src.width
 	}
-	origin := rl.Vector2{half, half}
-	rl.DrawTexturePro(tex, src, dest, origin, 0, rl.WHITE)
+	rl.DrawTexturePro(tex, draw_src, dest, origin, 0, rl.WHITE)
 }
