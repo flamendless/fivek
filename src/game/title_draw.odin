@@ -45,21 +45,23 @@ draw_title :: proc(g: ^Game) {
 	m = title_measure_default(g, TITLE_HEADLINE_SUFFIX, TITLE_HEADLINE_SUFFIX_FONT_DESIGN)
 	y += m.y + headline_gap
 
-	_, menu_y := title_menu_layout(g, menu_size, menu_spacing, menu_step)
-	for slot in 0 ..< title_menu_slot_count(g) {
-		item := title_menu_slot_item(g, slot)
-		label := title_menu_label(item, g)
-		btn_bounds := title_menu_button_bounds(g, label, menu_y, menu_size, menu_spacing)
-		btn: assets.Cozy_Button = .Normal
-		if g.title.hovered_menu == slot {
-			btn = rl.IsMouseButtonDown(.LEFT) ? .Pressed : .Hover
+	if !g.title.settings_open {
+		_, menu_y := title_menu_layout(g, menu_size, menu_spacing, menu_step)
+		for slot in 0 ..< title_menu_slot_count(g) {
+			item := title_menu_slot_item(g, slot)
+			label := title_menu_label(item, g)
+			btn_bounds := title_menu_button_bounds(g, label, menu_y, menu_size, menu_spacing)
+			btn: assets.Cozy_Button = .Normal
+			if g.title.hovered_menu == slot {
+				btn = rl.IsMouseButtonDown(.LEFT) ? .Pressed : .Hover
+			}
+			ui_assets.draw_wood_button(btn, btn_bounds)
+			title_draw_centered(g, label, menu_y, menu_size, menu_spacing, theme.TEXT_INK)
+			menu_y += menu_step
 		}
-		ui_assets.draw_wood_button(btn, btn_bounds)
-		title_draw_centered(g, label, menu_y, menu_size, menu_spacing, theme.TEXT_INK)
-		menu_y += menu_step
-	}
 
-	social.draw_row(assets.atlas(.Social), g.title.hovered_social, true, g.view.game_size, g.view.ui_scale)
+		social.draw_row(assets.atlas(.Social), g.title.hovered_social, true, g.view.game_size, g.view.ui_scale)
+	}
 
 	when !config.IS_DEBUG {
 		ver := fmt.ctprintf("build: v%s", g.defs.version)

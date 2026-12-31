@@ -35,6 +35,15 @@ roll :: proc() -> Appearance {
 	}
 }
 
+appearance_from_seed :: proc(seed: u64) -> Appearance {
+	mix := seed ~ 0x9E3779B97F4A7C15
+	return {
+		dress = u8((mix >> 0) % u64(LOOK_VARIANTS)),
+		hair  = u8((mix >> 11) % u64(LOOK_VARIANTS)),
+		head  = u8((mix >> 23) % u64(LOOK_VARIANTS)),
+	}
+}
+
 overlay_column :: proc(look: u8) -> int {
 	if int(look) >= LOOK_VARIANTS {
 		return LOOK_VARIANTS - 1

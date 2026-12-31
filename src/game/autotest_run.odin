@@ -8,9 +8,14 @@ import "../config"
 
 when config.IS_AUTOTEST {
 
-AUTOTEST_POPULATION :: 8
+when config.AUTOTEST_SKIP_EPILOGUE {
+	AUTOTEST_POPULATION :: 8
+} else {
+	AUTOTEST_POPULATION :: 48
+}
 AUTOTEST_SEED :: 12345
 FRAMES_PER_PERSON :: 15_000
+AUTOTEST_EPILOGUE_FRAME_BUDGET :: 800_000
 
 run_autotest :: proc() -> int {
 	defs := get_defs()
@@ -27,7 +32,11 @@ run_autotest :: proc() -> int {
 	g.seed.value = seed
 	g.seed.len = write_seed_text(g.seed.value, &g.seed.text)
 	g.autotest.autoplay = true
-	g.autotest.autoplay_max_frames = AUTOTEST_POPULATION * FRAMES_PER_PERSON
+	max_frames := AUTOTEST_POPULATION * FRAMES_PER_PERSON
+	when !config.AUTOTEST_SKIP_EPILOGUE {
+		max_frames += AUTOTEST_EPILOGUE_FRAME_BUDGET
+	}
+	g.autotest.autoplay_max_frames = max_frames
 	g.autotest.autobot_target = -1
 	g.persist.save_path = "save_autotest.bin"
 

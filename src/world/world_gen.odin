@@ -113,6 +113,23 @@ generate_world :: proc(params: World_Params) -> ^World {
 		total += n
 	}
 
+	if total > params.target_population {
+		overflow := total - params.target_population
+		for i := len(chunk_specs) - 1; i > 0 && overflow > 0; i -= 1 {
+			spec := &chunk_specs[i]
+			if spec.count <= 0 {
+				continue
+			}
+			trim := overflow
+			if trim > spec.count {
+				trim = spec.count
+			}
+			spec.count -= trim
+			overflow -= trim
+			total -= trim
+		}
+	}
+
 	if len(chunk_specs) % 2 != 0 {
 		append(&chunk_specs, Chunk_Spec{count = 0})
 	}

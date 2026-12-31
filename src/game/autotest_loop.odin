@@ -21,6 +21,7 @@ loop_until_credits :: proc(g: ^Game) -> bool {
 		free_all(context.temp_allocator)
 
 		if g.mode == .Credits {
+			g.autotest.autoplay_done = true
 			return true
 		}
 		if g.autotest.autoplay_max_frames > 0 && g.frame >= g.autotest.autoplay_max_frames {

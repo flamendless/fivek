@@ -23,6 +23,7 @@ Game_Mode :: enum {
 	Playing,
 	Post_Game,
 	Credits,
+	Web_Goodbye,
 }
 
 Epilogue_Sub :: enum u8 {
@@ -149,7 +150,9 @@ Game :: struct {
 }
 
 init :: proc(defs := Game_Defs{}) -> ^Game {
-	log.infof("initializing game (population target %d)", defs.target_population)
+	when config.IS_DEBUG {
+		log.infof("initializing game (population target %d)", defs.target_population)
+	}
 	g := new(Game)
 	g.defs = defs
 	g.display = display_defaults()
@@ -212,6 +215,7 @@ update :: proc(g: ^Game) {
 	}
 	toggle_dev_panel(g)
 	tick_display(g)
+	tick_web_page_visibility(g)
 	tick_ui_pointer(g)
 	if g.display.dev_open {
 		update_dev_panel(g)
@@ -249,6 +253,8 @@ update :: proc(g: ^Game) {
 		update_post_game(g)
 	case .Credits:
 		update_credits(g)
+	case .Web_Goodbye:
+		update_web_goodbye(g)
 	}
 
 	if menu_fx && assets.gameplay_ready() {
@@ -294,6 +300,8 @@ draw :: proc(g: ^Game) {
 		draw_post_game(g)
 	case .Credits:
 		draw_credits(g)
+	case .Web_Goodbye:
+		draw_web_goodbye(g)
 	}
 
 	rl.BeginMode2D(g.cameras.ui_camera)
@@ -303,7 +311,7 @@ draw :: proc(g: ^Game) {
 	}
 	draw_achievement_toasts(g)
 	draw_dev_panel(g)
-	if !ui_uses_system_pointer(g) {
+	if !ui_uses_system_pointer(g) && !bread_pointer_suppressed(g) {
 		draw_bread_pointer(g)
 	}
 	rl.EndMode2D()

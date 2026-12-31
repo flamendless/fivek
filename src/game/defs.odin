@@ -20,6 +20,7 @@ INTRO_PREFS_FILENAME :: "intro_seen.bin"
 CAREER_STATS_FILENAME :: "career_stats.bin"
 ACHIEVEMENTS_FILENAME :: "achievements.bin"
 GAME_DISPLAY_TITLE :: "Bread, Fish, Repeat 5000x"
+GAME_GOAL_POPULATION :: 5000
 
 Game_Defs :: struct {
 	debug: bool,

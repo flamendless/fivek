@@ -149,7 +149,7 @@ start_run :: proc(g: ^Game, continue_save: bool) {
 		g.run.play_time = 0
 	}
 
-	g.scene.player = player.init({PLAYER_START_X, 0}, g.defs.player_speed)
+	g.scene.player = player.init({PLAYER_START_X, 0}, g.defs.player_speed, g.seed.value)
 	sync_persist_chunk(g)
 
 	g.frame = 0
@@ -202,6 +202,10 @@ start_run :: proc(g: ^Game, continue_save: bool) {
 			epilogue_enter(g, false)
 		} else {
 			g.mode = .Playing
+			if save_out.epilogue_player_x > 0 {
+				g.scene.player.pos.x = save_out.epilogue_player_x
+				player.sync_bounds(g.scene.player)
+			}
 		}
 	} else {
 		g.mode = .Playing

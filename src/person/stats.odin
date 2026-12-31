@@ -186,8 +186,19 @@ stat_req_met :: proc(available: u32, required: u32) -> bool {
 	return available >= required
 }
 
-stat_req_numbers :: proc(available: u32, required: u32) -> cstring {
-	return fmt.ctprintf("%d/%d", available, required)
+format_stat_amount :: proc(kind: Stat_Kind, value: u32) -> cstring {
+	if kind == .Distance_Walked && value >= 1000 {
+		return fmt.ctprintf("%.1fk", f32(value) / 1000.0)
+	}
+	return fmt.ctprintf("%d", value)
+}
+
+stat_req_numbers :: proc(kind: Stat_Kind, available: u32, required: u32) -> cstring {
+	return fmt.ctprintf(
+		"%s/%s",
+		format_stat_amount(kind, available),
+		format_stat_amount(kind, required),
+	)
 }
 
 stat_kind_uses_icon :: proc(kind: Stat_Kind) -> bool {

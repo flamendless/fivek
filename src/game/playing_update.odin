@@ -10,7 +10,11 @@ import "../player"
 
 update_playing :: proc(g: ^Game) {
 	if input.key_pressed(.P) && !g.dove.fly_ui_open && !g.dove.flying {
+		was_paused := g.run.paused
 		g.run.paused = !g.run.paused
+		if !was_paused && g.run.paused {
+			persist_run(g)
+		}
 	}
 
 	dt := rl.GetFrameTime()
@@ -44,7 +48,9 @@ update_playing :: proc(g: ^Game) {
 			autobot_tick(g)
 		}
 	}
-	g.run.play_time += dt
+	if !web_page_hidden() {
+		g.run.play_time += dt
+	}
 
 	bonuses := person.party_bonuses(g.scene.people)
 	mods := person.party_player_modifiers(bonuses)
@@ -174,6 +180,9 @@ update_playing :: proc(g: ^Game) {
 	before := person.count_served(g.scene.people)
 	person.sync_served_bits(g.scene.people, g.run.served_bits)
 	after := person.count_served(g.scene.people)
+	if after > before {
+		persist_run(g)
+	}
 	dove_update_stations(g, dt)
 	maybe_persist_on_chunk_change(g)
 	if after >= g.run.person_count && g.run.person_count > 0 && person.sim_settled(g.scene.people) {

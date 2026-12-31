@@ -24,6 +24,10 @@
 			background: #000;
 			flex-shrink: 0;
 			cursor: none;
+			image-rendering: pixelated;
+			image-rendering: crisp-edges;
+			max-width: 100vw;
+			max-height: 100vh;
 		}
 	</style>
 </head>
@@ -78,6 +82,44 @@
 				e._start();
 				e.main_start();
 				document.getElementById("canvas").focus();
+
+				function notify_visible(visible) {
+					if (e.web_on_page_visible) {
+						e.web_on_page_visible(visible);
+					}
+				}
+				document.addEventListener("visibilitychange", function () {
+					notify_visible(document.visibilityState === "visible");
+				});
+				window.addEventListener("blur", function () {
+					notify_visible(false);
+				});
+				window.addEventListener("focus", function () {
+					notify_visible(true);
+				});
+
+				function fit_canvas() {
+					var canvas = Module.canvas;
+					if (!canvas || window.__fivekFullscreen) {
+						return;
+					}
+					var gw = 960;
+					var gh = 540;
+					var w = window.innerWidth;
+					var h = window.innerHeight;
+					if (window.visualViewport) {
+						w = window.visualViewport.width;
+						h = window.visualViewport.height;
+					}
+					var scale = Math.min(w / gw, h / gh);
+					canvas.style.width = Math.floor(gw * scale) + "px";
+					canvas.style.height = Math.floor(gh * scale) + "px";
+				}
+				window.addEventListener("resize", fit_canvas);
+				if (window.visualViewport) {
+					window.visualViewport.addEventListener("resize", fit_canvas);
+				}
+				fit_canvas();
 
 				function do_main_update() {
 					if (!e.main_update()) {

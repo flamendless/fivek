@@ -30,3 +30,9 @@ main_end :: proc "c" () {
 	context = web_context
 	game.web_end()
 }
+
+@export
+web_on_page_visible :: proc "c" (visible: bool) {
+	context = web_context
+	game.web_on_page_visible(visible)
+}

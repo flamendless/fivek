@@ -49,6 +49,29 @@ ui_checkbox_row_hit :: proc(mouse: rl.Vector2, row, box: rl.Rectangle) -> bool {
 }
 
 draw_checkbox_row :: proc(g: ^Game, label: cstring, y: f32, font: i32, checked, hovered: bool) {
+	draw_checkbox_row_label(g, label, y, font, checked, hovered, theme.TEXT_INK, false)
+}
+
+draw_checkbox_row_outlined_label :: proc(
+	g: ^Game,
+	label: cstring,
+	y: f32,
+	font: i32,
+	checked, hovered: bool,
+) {
+	draw_checkbox_row_label(g, label, y, font, checked, hovered, rl.WHITE, true)
+}
+
+@(private = "file")
+draw_checkbox_row_label :: proc(
+	g: ^Game,
+	label: cstring,
+	y: f32,
+	font: i32,
+	checked, hovered: bool,
+	fill: rl.Color,
+	outlined: bool,
+) {
 	_, box := ui_checkbox_row_bounds(g, label, y, font)
 	box_s := ui_checkbox_size(g)
 	gap := f32(ui_px(g, CHECKBOX_ROW_GAP_DESIGN))
@@ -60,9 +83,24 @@ draw_checkbox_row :: proc(g: ^Game, label: cstring, y: f32, font: i32, checked, 
 		tint = {240, 240, 255, 255}
 	}
 	ui_draw_checkbox(g, box, checked, tint)
-	tx := i32(x + box_s + gap)
-	ty := i32(y + (row_h - f32(font)) * 0.5)
-	rl.DrawText(label, tx, ty, font, theme.TEXT_INK)
+	tx := f32(x + box_s + gap)
+	ty := y + (row_h - f32(font)) * 0.5
+	if outlined {
+		size := f32(font)
+		spacing := title_char_spacing(g, 1)
+		title_draw_text_outlined(
+			title_ui_font(g),
+			label,
+			{tx, ty},
+			size,
+			spacing,
+			title_text_outline_px(g),
+			fill,
+			rl.BLACK,
+		)
+	} else {
+		rl.DrawText(label, i32(tx), i32(ty), font, fill)
+	}
 }
 
 ui_slider_ratio_from_x :: proc(track: rl.Rectangle, mouse_x: f32) -> f32 {

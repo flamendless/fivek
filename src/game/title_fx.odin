@@ -507,8 +507,12 @@ title_fx_draw_fish :: proc(g: ^Game) {
 	}
 }
 
+bread_pointer_suppressed :: proc(g: ^Game) -> bool {
+	return (g.mode == .Playing && g.run.paused) || g.mode == .Tutorial
+}
+
 draw_bread_pointer :: proc(g: ^Game) {
-	if ui_uses_system_pointer(g) {
+	if ui_uses_system_pointer(g) || bread_pointer_suppressed(g) {
 		return
 	}
 	fx := &g.title.fx
