@@ -3,7 +3,7 @@ package game
 import rl "vendor:raylib"
 import "../theme"
 
-update_web_goodbye :: proc(g: ^Game) {
+update_goodbye :: proc(g: ^Game) {
 	if rl.IsKeyPressed(.ENTER) ||
 	   rl.IsKeyPressed(.ESCAPE) ||
 	   rl.IsKeyPressed(.SPACE) ||
@@ -12,7 +12,7 @@ update_web_goodbye :: proc(g: ^Game) {
 	}
 }
 
-draw_web_goodbye :: proc(g: ^Game) {
+draw_goodbye :: proc(g: ^Game) {
 	rl.BeginMode2D(g.cameras.ui_camera)
 	rl.DrawRectangle(0, 0, i32(g.view.game_size.x), i32(g.view.game_size.y), theme.OVERLAY_SCRIM_180)
 	headline := title_font_size(g, 24)
@@ -24,13 +24,13 @@ draw_web_goodbye :: proc(g: ^Game) {
 	body := ui_font(g, 16)
 	line1: cstring = "You can close this tab."
 	line2: cstring = "Press Enter, Escape, or click to exit."
-	draw_title_centered_body(g, line1, y, body)
+	draw_goodbye_centered_body(g, line1, y, body)
 	y += f32(body) + f32(ui_px(g, 8))
-	draw_title_centered_body(g, line2, y, body)
+	draw_goodbye_centered_body(g, line2, y, body)
 	rl.EndMode2D()
 }
 
-draw_title_centered_body :: proc(g: ^Game, text: cstring, y: f32, font: i32) {
+draw_goodbye_centered_body :: proc(g: ^Game, text: cstring, y: f32, font: i32) {
 	w := rl.MeasureText(text, font)
 	x := (i32(g.view.game_size.x) - w) / 2
 	rl.DrawText(text, x, i32(y), font, rl.LIGHTGRAY)
