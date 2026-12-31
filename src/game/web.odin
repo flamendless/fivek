@@ -57,29 +57,19 @@ request_app_shutdown :: proc() {
 web_start :: proc() {
 	web.page_visible = true
 	web.should_quit = false
-	when config.IS_DEBUG {
-		log.info("initializing game")
-	}
+	log.info("initializing game")
 	web.game = init(get_defs())
 
-	when config.IS_DEBUG {
-		log.info("initializing window")
-	}
+	log.info("initializing window")
 	init_window(web.game)
 
-	when config.IS_DEBUG {
-		log.info("loading boot assets")
-	}
+	log.info("loading boot assets")
 	assets.load_boot()
 
-	when config.IS_DEBUG {
-		log.info("loading title assets")
-	}
+	log.info("loading title assets")
 	load_title_assets(web.game)
 
-	when config.IS_DEBUG {
-		log.info("loading gameplay assets")
-	}
+	log.info("loading gameplay assets")
 	assets.load_gameplay()
 
 	when config.IS_DEBUG {
@@ -99,15 +89,11 @@ web_update :: proc() -> bool {
 }
 
 web_end :: proc() {
-	when config.IS_DEBUG {
-		log.info("closing game")
-	}
+	log.info("closing game")
 	if web.game != nil {
 		close(web.game)
 		web.game = nil
 	}
-	when config.IS_DEBUG {
-		log.info("closing window")
-	}
+	log.info("closing window")
 	close_window()
 }

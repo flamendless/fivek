@@ -14,50 +14,30 @@ when config.IS_AUTOTEST {
 		when ODIN_OS != .JS {
 			context.logger = log.create_console_logger()
 		}
-		when config.IS_DEBUG {
-			log.info("checking defs")
-		}
+		log.info("checking defs")
 		defs := game.get_defs()
-		when config.IS_DEBUG {
-			log.infof("%v", defs)
-		}
+		log.infof("%v", defs)
 
-		when config.IS_DEBUG {
-			log.info("initializing game")
-		}
+		log.info("initializing game")
 		g := game.init(defs)
 		defer {
-			when config.IS_DEBUG {
-				log.info("closing game")
-			}
+			log.info("closing game")
 			game.close(g)
-			when config.IS_DEBUG {
-				log.info("closing window")
-			}
+			log.info("closing window")
 			game.close_window()
 		}
-		when config.IS_DEBUG {
-			log.infof("%v", g)
-		}
+		log.infof("%v", g)
 
-		when config.IS_DEBUG {
-			log.info("initializing window")
-		}
+		log.info("initializing window")
 		game.init_window(g)
 
-		when config.IS_DEBUG {
-			log.info("loading boot assets")
-		}
+		log.info("loading boot assets")
 		assets.load_boot()
 
-		when config.IS_DEBUG {
-			log.info("loading title assets")
-		}
+		log.info("loading title assets")
 		game.load_title_assets(g)
 
-		when config.IS_DEBUG {
-			log.info("loading gameplay assets")
-		}
+		log.info("loading gameplay assets")
 		assets.load_gameplay()
 
 		when config.IS_DEBUG {
