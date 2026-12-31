@@ -150,9 +150,7 @@ Game :: struct {
 }
 
 init :: proc(defs := Game_Defs{}) -> ^Game {
-	when config.IS_DEBUG {
-		log.infof("initializing game (population target %d)", defs.target_population)
-	}
+	log.infof("initializing game (population target %d)", defs.target_population)
 	g := new(Game)
 	g.defs = defs
 	g.display = display_defaults()

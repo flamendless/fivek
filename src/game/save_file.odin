@@ -3,7 +3,6 @@ package game
 
 import "core:log"
 import "core:os"
-import "../config"
 import "../person"
 
 load_save :: proc(
@@ -18,9 +17,7 @@ load_save :: proc(
 	visited_chunks: []u8,
 	out: ^Run_Save_Out = nil,
 ) -> bool {
-	when config.IS_DEBUG {
-		log.infof("loading save %s", path)
-	}
+	log.infof("loading save %s", path)
 	data, err := os.read_entire_file_from_path(path, context.allocator)
 	if err != nil {
 		log.warnf("failed to read save %s", path)
@@ -62,9 +59,7 @@ load_save :: proc(
 			epilogue_player_x = px,
 		}
 	}
-	when config.IS_DEBUG {
-		log.infof("loaded save %s", path)
-	}
+	log.infof("loaded save %s", path)
 	return true
 }
 
@@ -84,9 +79,7 @@ save_game :: proc(
 	epilogue_player_x: f32,
 	visited_chunks: []u8,
 ) -> bool {
-	when config.IS_DEBUG {
-		log.infof("saving game %s", path)
-	}
+	log.infof("saving game %s", path)
 	buf, ok := encode_save(
 		seed,
 		count,
@@ -113,9 +106,7 @@ save_game :: proc(
 		log.warnf("failed to write save %s", path)
 		return false
 	}
-	when config.IS_DEBUG {
-		log.infof("saved game %s", path)
-	}
+	log.infof("saved game %s", path)
 	return true
 }
 
