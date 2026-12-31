@@ -23,7 +23,7 @@ Game_Mode :: enum {
 	Playing,
 	Post_Game,
 	Credits,
-	Web_Goodbye,
+	Goodbye,
 }
 
 Epilogue_Sub :: enum u8 {
@@ -251,8 +251,8 @@ update :: proc(g: ^Game) {
 		update_post_game(g)
 	case .Credits:
 		update_credits(g)
-	case .Web_Goodbye:
-		update_web_goodbye(g)
+	case .Goodbye:
+		update_goodbye(g)
 	}
 
 	if menu_fx && assets.gameplay_ready() {
@@ -298,8 +298,8 @@ draw :: proc(g: ^Game) {
 		draw_post_game(g)
 	case .Credits:
 		draw_credits(g)
-	case .Web_Goodbye:
-		draw_web_goodbye(g)
+	case .Goodbye:
+		draw_goodbye(g)
 	}
 
 	rl.BeginMode2D(g.cameras.ui_camera)

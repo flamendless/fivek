@@ -38,9 +38,9 @@ request_app_shutdown :: proc() {
 		if web.game != nil {
 			switch web.game.mode {
 			case .Title, .Splash, .Disclaimer:
-				web.game.mode = .Web_Goodbye
+				web.game.mode = .Goodbye
 				return
-			case .Web_Goodbye:
+			case .Goodbye:
 				web.should_quit = true
 				return
 			case:
