@@ -27,7 +27,7 @@ begin_post_game :: proc(g: ^Game) {
 }
 
 epilogue_enter :: proc(g: ^Game, restore: bool) {
-	when config.IS_AUTOTEST {
+	when config.IS_AUTOTEST && config.AUTOTEST_SKIP_EPILOGUE {
 		enter_credits(g, true)
 		return
 	}
@@ -108,7 +108,14 @@ epilogue_enter :: proc(g: ^Game, restore: bool) {
 
 update_post_game :: proc(g: ^Game) {
 	dt := rl.GetFrameTime()
-	g.run.play_time += dt
+	when config.IS_AUTOTEST {
+		if g.autotest.autoplay {
+			dt *= AUTOPLAY_SIM_SPEED
+		}
+	}
+	if !web_page_hidden() {
+		g.run.play_time += dt
+	}
 
 	switch g.epilogue.sub {
 	case .Finale_Walk:
@@ -133,6 +140,14 @@ update_post_game_roam :: proc(g: ^Game, dt: f32) {
 	pl := g.scene.player
 	if pl == nil || g.epilogue.player_locked {
 		return
+	}
+
+	when config.IS_AUTOTEST {
+		if g.autotest.autoplay {
+			input.clear_movement()
+			input.set_down(.A, true)
+			input.set_down(.LEFT_SHIFT, true)
+		}
 	}
 
 	mods := player.player_modifiers_default()
@@ -271,6 +286,10 @@ epilogue_finale_text_alpha_at :: proc(t: f32) -> f32 {
 }
 
 finish_epilogue_to_title :: proc(g: ^Game) {
+	when config.IS_AUTOTEST && !config.AUTOTEST_SKIP_EPILOGUE {
+		enter_credits(g, true)
+		return
+	}
 	if g.scene.people != nil {
 		g.scene.people.epilogue_active = false
 	}

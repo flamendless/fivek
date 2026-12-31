@@ -127,7 +127,7 @@ enter_tutorial :: proc(g: ^Game, into_play: bool) {
 	people := g.tutorial.crowd.people
 	people.run_stats = &g.tutorial.stats
 	people.coin_drops = &g.tutorial.dropped_coins
-	g.tutorial.player = player.init({PLAYER_START_X, 0}, g.defs.player_speed)
+	g.tutorial.player = player.init({PLAYER_START_X, 0}, g.defs.player_speed, g.seed.value)
 	g.view.world_width = g.view.game_size.x
 	g.mode = .Tutorial
 }

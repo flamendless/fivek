@@ -2,8 +2,11 @@ package player
 
 import "core:math"
 import rl "vendor:raylib"
+import "../assets"
+import "../character"
 import "../config"
 import "../input"
+import "../wardrobe"
 import "../world"
 
 PLAYER_W :: 12
@@ -30,6 +33,10 @@ Player :: struct {
 	stamina: f32,
 	exhausted: bool,
 	facing: f32,
+	appearance: wardrobe.Appearance,
+	walk_anim_t: f32,
+	idle_anim_t: f32,
+	moving: bool,
 }
 
 player_modifiers_default :: proc() -> Player_Modifiers {
@@ -40,7 +47,7 @@ player_modifiers_default :: proc() -> Player_Modifiers {
 	}
 }
 
-init :: proc(pos: rl.Vector2, speed: f32) -> ^Player {
+init :: proc(pos: rl.Vector2, speed: f32, seed: u64 = 0) -> ^Player {
 	p := new(Player)
 	p.pos = pos
 	p.size = {f32(PLAYER_W), f32(PLAYER_H)}
@@ -48,6 +55,7 @@ init :: proc(pos: rl.Vector2, speed: f32) -> ^Player {
 	p.stamina = STAMINA_MAX
 	p.exhausted = false
 	p.facing = 1
+	p.appearance = wardrobe.appearance_from_seed(seed)
 	sync_bounds(p)
 	return p
 }
@@ -97,22 +105,18 @@ update :: proc(
 				speed_mult = sprint_bonus
 			}
 		} else {
-			p.exhausted = shift && p.stamina <= 0
-			if p.exhausted {
-				move_x = 0
+			p.exhausted = shift && move_x != 0 && p.stamina <= 0
+			sprinting := shift && move_x != 0 && p.stamina > 0
+			if sprinting {
+				speed_mult = sprint_bonus
+				p.stamina -= dt
+				if p.stamina < 0 {
+					p.stamina = 0
+				}
 			} else {
-				sprinting := shift && move_x != 0 && p.stamina > 0
-				if sprinting {
-					speed_mult = sprint_bonus
-					p.stamina -= dt
-					if p.stamina < 0 {
-						p.stamina = 0
-					}
-				} else {
-					p.stamina += mods.stamina_regen * dt
-					if p.stamina > mods.stamina_max {
-						p.stamina = mods.stamina_max
-					}
+				p.stamina += mods.stamina_regen * dt
+				if p.stamina > mods.stamina_max {
+					p.stamina = mods.stamina_max
 				}
 			}
 		}
@@ -120,6 +124,13 @@ update :: proc(
 
 	if move_x != 0 {
 		p.facing = move_x
+	}
+
+	p.moving = move_x != 0
+	if p.moving {
+		p.walk_anim_t += dt
+	} else {
+		p.idle_anim_t += dt
 	}
 
 	prev_x := p.pos.x
@@ -145,12 +156,30 @@ draw_rect_outline :: proc(rect: rl.Rectangle, color: rl.Color) {
 
 draw :: proc(p: ^Player) {
 	rect := bounds_rect(p)
-	fill := rl.WHITE
-	if p.exhausted && exhaust_flash_on() {
-		fill = rl.RED
+	if !assets.crowd_ready() {
+		fill := rl.WHITE
+		if p.exhausted && exhaust_flash_on() {
+			fill = rl.RED
+		}
+		rl.DrawRectangleV(p.pos, p.size, fill)
+		draw_rect_outline(rect, rl.RED)
+		return
 	}
-	rl.DrawRectangleV(p.pos, p.size, fill)
-	draw_rect_outline(rect, rl.RED)
+	motion := wardrobe.Motion_Kind.Idle
+	if p.moving {
+		motion = .Walk
+	}
+	character.draw_crowd(
+		rect,
+		p.appearance,
+		motion,
+		p.facing,
+		p.idle_anim_t,
+		p.walk_anim_t,
+	)
+	if p.exhausted && exhaust_flash_on() {
+		rl.DrawRectangleV(p.pos, p.size, {255, 0, 0, 96})
+	}
 }
 
 when config.IS_DEBUG {

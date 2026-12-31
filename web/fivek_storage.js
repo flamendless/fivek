@@ -100,6 +100,42 @@ addToLibrary({
 		canvas.style.cursor = visible ? "default" : "none";
 	},
 
+  $fivek_request_canvas_fullscreen: function(enable) {
+		var canvas = Module.canvas;
+		if (!canvas) {
+			return;
+		}
+		if (enable) {
+			var req =
+				canvas.requestFullscreen ||
+				canvas.webkitRequestFullscreen ||
+				canvas.mozRequestFullScreen;
+			if (req) {
+				req.call(canvas);
+			}
+		} else {
+			var exitFn =
+				document.exitFullscreen ||
+				document.webkitExitFullscreen ||
+				document.mozCancelFullScreen;
+			if (exitFn && document.fullscreenElement) {
+				exitFn.call(document);
+			}
+		}
+	},
+  $fivek_ensure_fullscreen_change_hook: function() {
+		if (window.__fivekFullscreenChangeHooked) {
+			return;
+		}
+		window.__fivekFullscreenChangeHooked = true;
+		var sync = function() {
+			var fs = !!document.fullscreenElement;
+			window.__fivekFullscreen = fs;
+			fivek_apply_fullscreen_layout(fs);
+		};
+		document.addEventListener("fullscreenchange", sync);
+		document.addEventListener("webkitfullscreenchange", sync);
+	},
   web_viewport_is_fullscreen: function() {
 		return window.__fivekFullscreen ? 1 : 0;
 	},
@@ -196,7 +232,9 @@ addToLibrary({
 		window.dispatchEvent(new Event("resize"));
 	},
   web_viewport_set_fullscreen: function(enabled) {
+		fivek_ensure_fullscreen_change_hook();
 		fivek_apply_fullscreen_layout(!!enabled);
+		fivek_request_canvas_fullscreen(!!enabled);
 	},
 
   web_viewport_size: function(out_w, out_h) {

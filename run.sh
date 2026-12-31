@@ -6,6 +6,7 @@ cd "$ROOT"
 
 OUT_GAME="${ROOT}/fivek"
 OUT_AUTOTEST="${ROOT}/fivek_autotest"
+OUT_AUTOTEST_FULL="${ROOT}/fivek_autotest_full"
 WEB_DIR="${ROOT}/web"
 OUT_WASM_OBJ="${WEB_DIR}/game.wasm.o"
 INDEX_SHELL="${WEB_DIR}/index_shell.html"
@@ -24,6 +25,7 @@ Usage: ./run.sh <command> [args...]
 Commands:
 	run          Build and run the game (DEBUG: STATE=title|stats|achievements|credits|tutorial|play|postgame|end|end:N|…)
 	autotest     Build and run headless autoplay test
+	autotest-full  Autoplay through epilogue into credits (small population)
 	build        Build native game binary only
 	check        Type-check game and autotest entrypoints
 	wasm         Build WebAssembly for the browser (needs emcc)
@@ -54,6 +56,14 @@ build_game() {
 
 build_autotest() {
 	odin build src/main.odin -file -out:"${OUT_AUTOTEST}" -define:AUTOTEST=true -define:DEBUG=true
+}
+
+build_autotest_full() {
+	odin build src/main.odin -file -out:"${OUT_AUTOTEST_FULL}" \
+		-define:AUTOTEST=true \
+		-define:DEBUG=true \
+		-define:AUTOTEST_SKIP_EPILOGUE=false \
+		-define:TARGET_POPULATION=48
 }
 
 ensure_wasm_ld() {
@@ -401,6 +411,10 @@ case "${cmd}" in
 	autotest)
 		build_autotest
 		exec "${OUT_AUTOTEST}" "$@"
+		;;
+	autotest-full)
+		build_autotest_full
+		exec "${OUT_AUTOTEST_FULL}" "$@"
 		;;
 	build)
 		build_game

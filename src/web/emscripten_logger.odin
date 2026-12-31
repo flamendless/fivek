@@ -4,13 +4,15 @@ import "core:c"
 import "core:fmt"
 import "core:log"
 import "core:strings"
+import "../config"
 
 Emscripten_Logger_Opts :: log.Options{.Level, .Short_File_Path, .Line}
 
-create_emscripten_logger :: proc(
-	lowest := log.Level.Debug,
-	opt := Emscripten_Logger_Opts,
-) -> log.Logger {
+create_emscripten_logger :: proc(opt := Emscripten_Logger_Opts) -> log.Logger {
+	lowest := log.Level.Debug
+	when !config.IS_DEBUG {
+		lowest = log.Level.Info
+	}
 	return log.Logger{data = nil, procedure = logger_proc, lowest_level = lowest, options = opt}
 }
 

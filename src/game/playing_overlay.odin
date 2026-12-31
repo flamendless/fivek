@@ -61,7 +61,7 @@ draw_pause_overlay :: proc(g: ^Game) {
 		draw_pause_debug_player_stats(g)
 	}
 	draw_nav_button(g, "Title")
-	hint: cstring = "Saved — P to resume"
+	hint: cstring = "Saved - P to resume"
 	font := ui_font(g, 10)
 	hw := rl.MeasureText(hint, font)
 	hx := (i32(g.view.game_size.x) - hw) / 2
@@ -114,7 +114,11 @@ draw_playing_overlay :: proc(g: ^Game) {
 	stat_line_step := max(stat_font, i32(icon_size)) + ui_px(g, 1)
 	stat_lines: i32 = 4
 	bonuses := person.party_bonuses(g.scene.people)
-	served_label := fmt.ctprintf("%d / %d", served, g.run.person_count)
+	goal_pop := g.defs.target_population
+	if goal_pop <= 0 {
+		goal_pop = GAME_GOAL_POPULATION
+	}
+	served_label := fmt.ctprintf("%d / %d", served, goal_pop)
 	fish_label := fmt.ctprintf("%d", available.fish_given)
 	bread_label := fmt.ctprintf("%d", available.bread_given)
 	coin_label := fmt.ctprintf("%d", g.run.coins)
@@ -141,7 +145,7 @@ draw_playing_overlay :: proc(g: ^Game) {
 			stat_font,
 			icon_size,
 			.People,
-			fmt.ctprintf("%d / %d", served, g.run.person_count),
+			fmt.ctprintf("%d / %d", served, goal_pop),
 			theme.TEXT_INK,
 		)
 		y += stat_line_step

@@ -65,7 +65,7 @@ draw_title_settings_overlay :: proc(g: ^Game) {
 	sy := fullscreen_y - h_m.y - row_gap
 	title_draw_centered(g, "Settings", sy, settings_size, settings_spacing, rl.WHITE)
 	font := ui_font(g, 14)
-	draw_checkbox_row(
+	draw_checkbox_row_outlined_label(
 		g,
 		SETTINGS_FULLSCREEN_LABEL,
 		fullscreen_y,
