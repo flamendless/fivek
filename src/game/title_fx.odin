@@ -254,6 +254,15 @@ title_fx_spawn_one_fish :: proc(g: ^Game) -> bool {
 	edges := [4]Title_Fx_Edge{.Left, .Right, .Top, .Bottom}
 	edge := edges[rand.int_max(len(edges))]
 	start, end := title_fx_spawn_points(g, edge)
+	for attempt in 0 ..< 4 {
+		ver_pad := f32(ui_px(g, 48))
+		in_corner := end.x > g.view.game_size.x - ver_pad && end.y > g.view.game_size.y - ver_pad
+		if !in_corner {
+			break
+		}
+		edge = edges[(int(edge) + 1) % len(edges)]
+		start, end = title_fx_spawn_points(g, edge)
+	}
 	path_len := max(rl.Vector2Distance(start, end), 1.0)
 	icon := rand.int_max(assets.fish_grid().icon_count)
 	append(

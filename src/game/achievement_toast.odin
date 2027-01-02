@@ -49,16 +49,42 @@ achievement_toast_slot_step :: proc(g: ^Game, title, desc: cstring) -> f32 {
 	return achievement_toast_entry_h(g, title, desc) + f32(ui_px(g, ACHIEVEMENT_TOAST_GAP_DESIGN))
 }
 
-achievement_toast_top_y :: proc(g: ^Game) -> f32 {
-	top := f32(ui_px(g, 16))
-	if g.mode == .Title {
-		top = f32(ui_px(g, 148))
+achievement_toast_uses_bottom_stack :: proc(g: ^Game) -> bool {
+	if g.title.settings_open {
+		return true
 	}
-	return top
+	#partial switch g.mode {
+	case .Title, .Stats, .Achievements, .Credits, .Tutorial, .Disclaimer:
+		return true
+	case .Playing, .Post_Game:
+		return false
+	}
+	return true
 }
 
 achievement_toast_layout_y :: proc(g: ^Game, index: int, step: f32) -> f32 {
-	return achievement_toast_top_y(g) + f32(index) * step
+	if achievement_toast_uses_bottom_stack(g) {
+		margin := f32(ui_px(g, 52))
+		base := g.view.game_size.y - margin - step
+		return base - f32(index) * step
+	}
+	top := f32(ui_px(g, 16))
+	return top + f32(index) * step
+}
+
+@(private = "file")
+achievement_toast_last_mode: Game_Mode = .Splash
+
+achievement_toast_clear_on_mode_change :: proc(g: ^Game) {
+	if g.mode == achievement_toast_last_mode {
+		return
+	}
+	achievement_toast_last_mode = g.mode
+	if len(g.achievement_toasts.entries) == 0 && len(g.achievement_pending) == 0 {
+		return
+	}
+	clear(&g.achievement_toasts.entries)
+	clear(&g.achievement_pending)
 }
 
 achievement_toast_entry_alpha :: proc(timer: f32) -> f32 {
@@ -100,6 +126,7 @@ achievement_toast_retarget_below :: proc(g: ^Game, step: f32) {
 }
 
 update_achievement_toasts :: proc(g: ^Game, dt: f32) {
+	achievement_toast_clear_on_mode_change(g)
 	achievement_toast_drain_pending(g)
 	stack := &g.achievement_toasts
 	if len(stack.entries) == 0 {

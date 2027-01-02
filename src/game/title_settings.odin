@@ -12,6 +12,7 @@ SETTINGS_MUTE_LABEL :: "Mute audio"
 SETTINGS_LARGE_TEXT_LABEL :: "Larger text"
 SETTINGS_REDUCED_MOTION_LABEL :: "Reduced motion"
 SETTINGS_HOLD_SERVE_LABEL :: "Hold Space: serve fish and bread"
+SETTINGS_HOLD_SERVE_SHORT :: "Hold Space: serve both"
 SETTINGS_GAMEPAD_LABEL :: "Gamepad support"
 
 SETTINGS_ROW_COUNT :: 6
@@ -116,7 +117,7 @@ settings_tab_bounds :: proc(g: ^Game, tab: int) -> rl.Rectangle {
 title_settings_row_y :: proc(g: ^Game, row: int) -> f32 {
 	base := settings_content_top(g)
 	font := ui_font(g, 14)
-	row_gap := f32(ui_px(g, 10))
+	row_gap := f32(ui_px(g, 8))
 	row_step := max(ui_checkbox_size(g), f32(font)) + row_gap
 	return base + f32(row) * row_step
 }
@@ -164,7 +165,7 @@ settings_row_checked :: proc(g: ^Game, row: int) -> bool {
 	return false
 }
 
-settings_row_label :: proc(row: int) -> cstring {
+settings_row_label :: proc(g: ^Game, row: int) -> cstring {
 	switch row {
 	case 0:
 		return SETTINGS_MUTE_LABEL
@@ -173,6 +174,9 @@ settings_row_label :: proc(row: int) -> cstring {
 	case 2:
 		return SETTINGS_REDUCED_MOTION_LABEL
 	case 3:
+		if settings_text_scale(g) >= 1.4 {
+			return SETTINGS_HOLD_SERVE_SHORT
+		}
 		return SETTINGS_HOLD_SERVE_LABEL
 	case 4:
 		return SETTINGS_GAMEPAD_LABEL
@@ -191,7 +195,7 @@ settings_slider_row_y :: proc(g: ^Game, slider: int) -> f32 {
 }
 
 title_settings_credits_bounds :: proc(g: ^Game) -> rl.Rectangle {
-	y := settings_slider_row_y(g, SETTINGS_SLIDER_COUNT - 1) + f32(ui_px(g, 52))
+	y := settings_slider_row_y(g, SETTINGS_SLIDER_COUNT - 1) + f32(ui_px(g, 36))
 	return title_menu_button_bounds(
 		g,
 		SETTINGS_CREDITS_LABEL,
@@ -206,7 +210,7 @@ update_title_settings_general :: proc(g: ^Game, mouse: rl.Vector2, clicked: bool
 	font := ui_font(g, 14)
 	for row in 0 ..< SETTINGS_ROW_COUNT {
 		y := title_settings_row_y(g, row)
-		label := settings_row_label(row)
+		label := settings_row_label(g, row)
 		r, box := ui_checkbox_row_bounds(g, label, y, font)
 		if rl.CheckCollisionPointRec(mouse, box) || rl.CheckCollisionPointRec(mouse, r) {
 			g.title.hovered_settings = row
@@ -298,11 +302,11 @@ draw_settings_tabs :: proc(g: ^Game) {
 }
 
 draw_settings_notice :: proc(g: ^Game) {
-	if g.title.settings_notice == "" {
+	if g.title.settings_notice == "" || g.title.save_import_open {
 		return
 	}
-	y := settings_content_top_base(g) - f32(ui_px(g, 4))
-	title_draw_centered_default(g, g.title.settings_notice, y, 13, rl.YELLOW)
+	y := f32(ui_px(g, 8))
+	title_draw_centered_default(g, g.title.settings_notice, y, 12, rl.YELLOW)
 }
 
 @(private = "file")
@@ -349,6 +353,9 @@ draw_title_settings_overlay :: proc(g: ^Game) {
 	if g.title.save_import_open {
 		draw_save_import_overlay(g)
 	} else {
+		clip_top := settings_content_top_base(g)
+		clip_h := g.view.game_size.y - clip_top - f32(ui_px(g, 56))
+		rl.BeginScissorMode(0, i32(clip_top), i32(g.view.game_size.x), i32(clip_h))
 		switch g.title.settings_tab {
 		case .General:
 			font := ui_font(g, 14)
@@ -356,7 +363,7 @@ draw_title_settings_overlay :: proc(g: ^Game) {
 				y := title_settings_row_y(g, row)
 				draw_checkbox_row_outlined_label(
 					g,
-					settings_row_label(row),
+					settings_row_label(g, row),
 					y,
 					font,
 					settings_row_checked(g, row),
@@ -397,6 +404,7 @@ draw_title_settings_overlay :: proc(g: ^Game) {
 		case .Save:
 			draw_title_settings_save(g)
 		}
+		rl.EndScissorMode()
 	}
 	if g.title.settings_tab != .Keys || g.title.key_remap_waiting == .None {
 		draw_settings_notice(g)

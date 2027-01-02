@@ -182,9 +182,9 @@ draw_playing_overlay :: proc(g: ^Game) {
 			stat_font,
 			icon_size,
 			.People,
-			fmt.ctprintf("%d / %d", served, goal_pop),
+			fmt.ctprintf(" %d / %d", served, goal_pop),
 			theme.TEXT_INK,
-			UI_ICON_TEXT_GAP_WIDE,
+			UI_ICON_TEXT_GAP_WIDE + 4,
 		)
 		y += stat_line_step
 		draw_icon_fn_text_row(
@@ -193,8 +193,9 @@ draw_playing_overlay :: proc(g: ^Game) {
 			stat_font,
 			icon_size,
 			.Fish,
-			fmt.ctprintf("%d", available.fish_given),
+			fmt.ctprintf(" %d", available.fish_given),
 			theme.TEXT_INK,
+			UI_ICON_TEXT_GAP_WIDE,
 		)
 		y += stat_line_step
 		draw_icon_fn_text_row(

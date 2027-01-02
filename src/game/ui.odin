@@ -116,17 +116,21 @@ draw_centered_icon_text_row :: proc(
 	cy := f32(y) + f32(font) * 0.5
 	draw_row_icon(icon, {f32(x) + icon_half, cy}, icon_size)
 	text_x := i32(f32(x) + layout_w + gap)
-	def := rl.GetFontDefault()
-	title_draw_text_outlined(
-		def,
-		text,
-		{f32(text_x), f32(y)},
-		f32(font),
-		0,
-		1,
-		rl.WHITE,
-		rl.BLACK,
-	)
+	if color == rl.WHITE {
+		def := rl.GetFontDefault()
+		title_draw_text_outlined(
+			def,
+			text,
+			{f32(text_x), f32(y)},
+			f32(font),
+			0,
+			1,
+			rl.WHITE,
+			rl.BLACK,
+		)
+	} else {
+		rl.DrawText(text, text_x, y, font, color)
+	}
 }
 
 ui_px :: proc(g: ^Game, design: f32) -> i32 {
@@ -175,6 +179,39 @@ draw_centered_gameplay_controls :: proc(
 	draw_centered_icon_text_row(g, row_y, font, .People, interact, rl.WHITE, icon_size)
 	row_y += line_step
 	draw_centered_icon_text_row(g, row_y, font, .Sandals, pause, rl.WHITE, icon_size)
+	return row_y + line_step
+}
+
+draw_centered_gameplay_controls_ink :: proc(
+	g: ^Game,
+	y: i32,
+	font: i32,
+	icon_size: f32,
+	line_step: i32,
+) -> i32 {
+	walk := fmt.ctprintf(
+		"%s / %s  Walk",
+		keyboard_key_display(g.user_settings.key_left),
+		keyboard_key_display(g.user_settings.key_right),
+	)
+	fish := fmt.ctprintf("%s  Give fish", keyboard_key_display(g.user_settings.key_fish))
+	bread := fmt.ctprintf("%s  Give bread", keyboard_key_display(g.user_settings.key_bread))
+	interact := fmt.ctprintf("%s  Recruit apostle / fly", keyboard_key_display(g.user_settings.key_interact))
+	pause := fmt.ctprintf("%s  Pause", keyboard_key_display(g.user_settings.key_pause))
+	row_y := y
+	draw_centered_icon_text_row(g, row_y, font, .Sandals, walk, theme.TEXT_INK, icon_size)
+	row_y += line_step
+	draw_centered_icon_text_row(g, row_y, font, .Sandals, "Shift  Run", theme.TEXT_INK, icon_size)
+	row_y += line_step
+	draw_centered_icon_text_row(g, row_y, font, .Fish, fish, theme.TEXT_INK, icon_size)
+	row_y += line_step
+	draw_centered_icon_text_row(g, row_y, font, .Bread, bread, theme.TEXT_INK, icon_size)
+	row_y += line_step
+	draw_centered_icon_text_row(g, row_y, font, .Bread, "T  Toss bread (doves)", theme.TEXT_INK, icon_size)
+	row_y += line_step
+	draw_centered_icon_text_row(g, row_y, font, .People, interact, theme.TEXT_INK, icon_size)
+	row_y += line_step
+	draw_centered_icon_text_row(g, row_y, font, .Sandals, pause, theme.TEXT_INK, icon_size)
 	return row_y + line_step
 }
 

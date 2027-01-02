@@ -82,8 +82,12 @@ capture_itch() {
 			cover_src="docs/itch/screenshots/01-title.png"
 		fi
 		if command -v ffmpeg >/dev/null 2>&1; then
-			ffmpeg -y -loglevel error -i "${cover_src}" \
-				-vf "scale=630:500:force_original_aspect_ratio=increase,crop=630:500" docs/itch/cover.png
+			local font="${ROOT}/assets/fonts/sholom/Sholom-Yz3J4.ttf"
+			local vf="scale=1260:1000:force_original_aspect_ratio=increase,crop=900:560:180:200,scale=630:500"
+			if [[ -f "${font}" ]]; then
+				vf="${vf},drawtext=fontfile=${font}:text='Bread, Fish, Repeat 5000x':fontsize=34:fontcolor=white:borderw=2:bordercolor=black:x=(w-text_w)/2:y=h*0.08"
+			fi
+			ffmpeg -y -loglevel error -i "${cover_src}" -vf "${vf}" docs/itch/cover.png
 		else
 			cp -f "${cover_src}" docs/itch/cover.png
 		fi
@@ -230,7 +234,7 @@ build_wasm() {
 		-sUSE_GLFW=3 \
 		-sASYNCIFY \
 		-sEXPORTED_FUNCTIONS=['_malloc','_free','_main_start','_main_update','_main_end','_web_on_page_visible','_fivek_receive_import_text'] \
-		-sEXPORTED_RUNTIME_METHODS=['UTF8ToString','lengthBytesUTF8','allocateUTF8'] \
+		-sEXPORTED_RUNTIME_METHODS=['UTF8ToString','lengthBytesUTF8','stringToNewUTF8'] \
 		-sDEFAULT_LIBRARY_FUNCS_TO_INCLUDE=['fivek_import_save_text'] \
 		-sWARN_ON_UNDEFINED_SYMBOLS=0 \
 		--preload-file "${ROOT}/assets@assets" \

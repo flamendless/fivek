@@ -19,9 +19,6 @@ draw_title_pattern_bg :: proc(g: ^Game) {
 draw_title :: proc(g: ^Game) {
 	headline_size := title_font_size(g, 28)
 	headline_spacing := title_char_spacing(g, 1)
-	menu_size := title_font_size(g, 20)
-	menu_spacing := title_char_spacing(g, 1)
-
 	rl.BeginMode2D(g.cameras.ui_camera)
 
 	draw_title_pattern_bg(g)
@@ -52,22 +49,21 @@ draw_title :: proc(g: ^Game) {
 	m = title_measure_default(g, TITLE_HEADLINE_SUFFIX, TITLE_HEADLINE_SUFFIX_FONT_DESIGN)
 	y += m.y + headline_gap
 
-	menu_y, menu_step := title_menu_layout(g, menu_size, menu_spacing)
+	menu_size, menu_spacing := title_menu_metrics(g)
 	for slot in 0 ..< title_menu_slot_count(g) {
 		item := title_menu_slot_item(g, slot)
 		if g.title.confirm_new_game && item != .New_Game {
-			menu_y += menu_step
 			continue
 		}
 		label := title_menu_label(item, g)
-		btn_bounds := title_menu_button_bounds(g, label, menu_y, menu_size, menu_spacing)
+		btn_bounds := title_menu_slot_bounds(g, slot, menu_size, menu_spacing)
 		btn: assets.Cozy_Button = .Normal
 		if g.title.hovered_menu == slot {
 			btn = rl.IsMouseButtonDown(.LEFT) ? .Pressed : .Hover
 		}
 		ui_assets.draw_wood_button(btn, btn_bounds)
-		title_draw_centered(g, label, menu_y, menu_size, menu_spacing, theme.TEXT_INK)
-		menu_y += menu_step
+		text_y := title_menu_slot_text_y(g, slot, menu_size, menu_spacing)
+		title_draw_centered(g, label, text_y, menu_size, menu_spacing, theme.TEXT_INK)
 		if g.title.confirm_new_game {
 			break
 		}
@@ -82,6 +78,8 @@ draw_title :: proc(g: ^Game) {
 		draw_save_notice_banner(g)
 	}
 
+	rl.EndMode2D()
+
 	when !config.IS_DEBUG && !config.CAPTURE_MODE {
 		ver := fmt.ctprintf("build: v%s", g.defs.version)
 		ver_m := title_measure_default(g, ver, TITLE_VERSION_FONT_DESIGN)
@@ -91,8 +89,8 @@ draw_title :: proc(g: ^Game) {
 		ver_font := rl.GetFontDefault()
 		ver_size := f32(ui_font(g, TITLE_VERSION_FONT_DESIGN))
 		ver_spacing := title_char_spacing(g, 1)
+		rl.BeginMode2D(g.cameras.ui_camera)
 		rl.DrawTextEx(ver_font, ver, {ver_x, ver_y}, ver_size, ver_spacing, rl.RED)
+		rl.EndMode2D()
 	}
-
-	rl.EndMode2D()
 }

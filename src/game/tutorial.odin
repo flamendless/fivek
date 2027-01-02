@@ -289,7 +289,7 @@ draw_tutorial :: proc(g: ^Game) {
 	draw_tutorial_centered_text(g, "Controls", y, heading_font, theme.TEXT_INK)
 	y += f32(heading_font) + line_gap
 
-	draw_centered_gameplay_controls(g, i32(y), ctrl_font, icon_size, ctrl_line_step)
+	draw_centered_gameplay_controls_ink(g, i32(y), ctrl_font, icon_size, ctrl_line_step)
 
 	if g.tutorial.into_play {
 		draw_bottom_center_hint_offset(g, "Space / Enter / E - Start", ui_px(g, 12))

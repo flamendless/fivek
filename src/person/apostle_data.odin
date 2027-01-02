@@ -182,16 +182,36 @@ roll_apostle_requirements :: proc(seed: u64, slot: int) -> Apostle_Requirements 
 
 	two_req := apostle_rng_u32(&rng) % 2 == 0
 	tier := two_req ? Req_Tier.Low : Req_Tier.High
+	if slot <= 3 {
+		tier = .Low
+	} else if slot <= 6 && tier == .High {
+		tier = apostle_rng_u32(&rng) % 2 == 0 ? .High : .Low
+	}
 	n := two_req ? 2 : 1
 	kinds := pick_distinct_kinds(&rng, n)
 	for i in 0 ..< n {
-		out.reqs[i] = Apostle_Req {
-			kind = kinds[i],
-			amount = roll_stat_amount(&rng, kinds[i], tier),
-		}
+		amount := roll_stat_amount(&rng, kinds[i], tier)
+		amount = soften_apostle_req_amount(amount, slot)
+		out.reqs[i] = Apostle_Req{kind = kinds[i], amount = amount}
 	}
 	out.count = u8(n)
 	return out
+}
+
+soften_apostle_req_amount :: proc(amount: u32, slot: int) -> u32 {
+	if slot <= 1 {
+		return min(amount, 100)
+	}
+	if slot <= 3 {
+		return min(amount, 140)
+	}
+	if slot <= 5 {
+		return min(amount, 220)
+	}
+	if slot <= 8 {
+		return min(amount, 320)
+	}
+	return amount
 }
 
 apostle_reject_speech_text :: proc(p: ^People, apostle_idx: int) -> cstring {

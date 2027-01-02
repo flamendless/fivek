@@ -8,8 +8,8 @@ draw_title_new_game_confirm :: proc(g: ^Game) {
 	font := ui_font(g, 18)
 	line1: cstring = "Replace your saved run?"
 	line2: cstring = "Click New Game again or press Enter. Esc cancels."
-	draw_save_confirm_line(g, line1, font, f32(ui_px(g, 72)))
-	draw_save_confirm_line(g, line2, ui_font(g, 14), f32(ui_px(g, 98)))
+	draw_save_confirm_line(g, line1, font, f32(ui_px(g, 52)))
+	draw_save_confirm_line(g, line2, ui_font(g, 14), f32(ui_px(g, 78)))
 }
 
 draw_save_confirm_line :: proc(g: ^Game, text: cstring, font: i32, y: f32) {

@@ -91,6 +91,7 @@ Game_Title :: struct {
 	hovered_key_row:    int,
 	hovered_save_action: int,
 	settings_scroll:    f32,
+	menu_scroll:        f32,
 	pattern:            ^pattern_bg.Screen_Pattern,
 	fx:                 Game_Title_Fx,
 }

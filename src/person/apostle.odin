@@ -22,7 +22,7 @@ THOMAS_APOSTLE_IDX :: 6
 JUDAS_APOSTLE_IDX :: 11
 APOSTLE_LABEL_FONT :: 8
 BUBBLE_PAD :: 3.0
-REQ_NUM_GAP :: 4.0
+REQ_NUM_GAP :: 10.0
 
 lineup_staging_x_max :: proc(chunk_width: f32) -> f32 {
 	return APOSTLE_X_FRAC_LO * chunk_width - LINEUP_PAD

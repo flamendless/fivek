@@ -83,12 +83,19 @@
 				e._start();
 				e.main_start();
 				document.getElementById("canvas").focus();
+				var unlockOnce = function () {
+					if (Module.web_audio_unlock) {
+						Module.web_audio_unlock();
+					}
+				};
+				document.getElementById("canvas").addEventListener("mousedown", unlockOnce, { once: true });
+				document.getElementById("canvas").addEventListener("keydown", unlockOnce, { once: true });
 
 				function deliverImportText(text) {
 					if (!text || !e.fivek_receive_import_text) {
 						return;
 					}
-					var ptr = allocateUTF8(text);
+					var ptr = stringToNewUTF8(text);
 					e.fivek_receive_import_text(ptr);
 					_free(ptr);
 				}

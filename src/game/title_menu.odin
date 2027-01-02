@@ -39,19 +39,15 @@ update_title :: proc(g: ^Game) {
 		}
 		mouse := ui_mouse_game_pos(g)
 		clicked := rl.IsMouseButtonPressed(.LEFT)
-		menu_size := title_font_size(g, 20)
-		menu_spacing := title_char_spacing(g, 1)
-		menu_y, menu_step := title_menu_layout(g, menu_size, menu_spacing)
+		menu_size, menu_spacing := title_menu_metrics(g)
 		for slot in 0 ..< title_menu_slot_count(g) {
 			item := title_menu_slot_item(g, slot)
 			if item != .New_Game {
-				menu_y += menu_step
 				continue
 			}
-			label := title_menu_label(item, g)
-			bounds := title_menu_button_bounds(g, label, menu_y, menu_size, menu_spacing)
+			bounds := title_menu_slot_bounds(g, slot, menu_size, menu_spacing)
 			g.title.hovered_menu = slot
-			if clicked || rl.IsKeyPressed(.ENTER) {
+			if rl.CheckCollisionPointRec(mouse, bounds) && (clicked || rl.IsKeyPressed(.ENTER)) {
 				title_menu_action(g, .New_Game)
 			}
 			break
@@ -59,6 +55,7 @@ update_title :: proc(g: ^Game) {
 		return
 	}
 
+	unlock_web_audio_if_needed()
 	mouse := ui_mouse_game_pos(g)
 	clicked := rl.IsMouseButtonPressed(.LEFT)
 	g.title.hovered_menu = -1
@@ -68,22 +65,18 @@ update_title :: proc(g: ^Game) {
 		return
 	}
 
-	menu_size := title_font_size(g, 20)
-	menu_spacing := title_char_spacing(g, 1)
-	menu_y, menu_step := title_menu_layout(g, menu_size, menu_spacing)
+	menu_size, menu_spacing := title_menu_metrics(g)
+	tick_title_menu_scroll(g, menu_size, menu_spacing)
 
 	for slot in 0 ..< title_menu_slot_count(g) {
-		item := title_menu_slot_item(g, slot)
-		label := title_menu_label(item, g)
-		bounds := title_menu_button_bounds(g, label, menu_y, menu_size, menu_spacing)
+		bounds := title_menu_slot_bounds(g, slot, menu_size, menu_spacing)
 		if rl.CheckCollisionPointRec(mouse, bounds) {
 			g.title.hovered_menu = slot
 			if clicked {
-				title_menu_action(g, item)
+				title_menu_action(g, title_menu_slot_item(g, slot))
 				return
 			}
 		}
-		menu_y += menu_step
 	}
 
 	if rl.IsKeyPressed(.ENTER) {
@@ -143,36 +136,4 @@ title_menu_label :: proc(item: Title_Menu, g: ^Game) -> cstring {
 	return ""
 }
 
-title_menu_layout :: proc(
-	g: ^Game,
-	menu_size, menu_spacing: f32,
-) -> (
-	menu_y: f32,
-	menu_step: f32,
-) {
-	top := f32(ui_px(g, 32))
-	headline_bottom := title_advance_headline_y(g, top)
-	n := title_menu_slot_count(g)
-	bottom_reserve := f32(ui_px(g, 52))
-	available := g.view.game_size.y - headline_bottom - bottom_reserve
-	if available < f32(ui_px(g, 96)) {
-		available = f32(ui_px(g, 96))
-	}
-	menu_pad := f32(ui_px(g, 16))
-	scale := settings_text_scale(g)
-	step := f32(ui_px(g, 28)) * scale
-	sample_h := title_measure(g, "Achievements", menu_size, menu_spacing).y + f32(ui_px(g, 14))
-	step = max(step, sample_h)
-	gap := f32(ui_px(g, 4))
-	total := f32(n) * step + f32(max(n - 1, 0)) * gap
-	if n > 0 && total > available {
-		step = max(f32(ui_px(g, 20)), (available-f32(max(n-1,0))*gap)/f32(n))
-		total = f32(n)*step + f32(max(n-1,0))*gap
-	}
-	menu_y = headline_bottom + menu_pad
-	if menu_y+total > g.view.game_size.y-bottom_reserve {
-		menu_y = max(headline_bottom+f32(ui_px(g, 4)), g.view.game_size.y-bottom_reserve-total)
-	}
-	return menu_y, step
-}
 
