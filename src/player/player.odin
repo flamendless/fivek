@@ -77,12 +77,7 @@ update :: proc(
 
 	move_x: f32
 
-	if input.key_down(.A) || input.key_down(.LEFT) {
-		move_x -= 1
-	}
-	if input.key_down(.D) || input.key_down(.RIGHT) {
-		move_x += 1
-	}
+	move_x = input.movement_axis()
 
 	shift := input.key_down(.LEFT_SHIFT)
 

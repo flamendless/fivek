@@ -98,6 +98,36 @@ collect_one :: proc(coins: ^[dynamic]Dropped_Coin, index: int, wallet: ^u32) {
 	ordered_remove(coins, index)
 }
 
+pickup_in_range :: proc(
+	coins: ^[dynamic]Dropped_Coin,
+	player_pos: rl.Vector2,
+	player_size: rl.Vector2,
+	radius: f32,
+) -> bool {
+	if coins == nil {
+		return false
+	}
+	draw_size := assets.coin_layout().icon_draw_size
+	pickup_rect := feet_pickup_rect(player_pos, player_size, draw_size)
+	player_cx := player_pos.x + player_size.x * 0.5
+	player_cy := player_pos.y + player_size.y * 0.5
+	best_d := radius
+	for i := len(coins) - 1; i >= 0; i -= 1 {
+		c := coins[i]
+		bounds := coin_bounds(c, draw_size)
+		if rl.CheckCollisionRecs(bounds, pickup_rect) {
+			return true
+		}
+		dx := c.pos.x - player_cx
+		dy := c.pos.y - player_cy
+		d := math.sqrt(dx * dx + dy * dy)
+		if d < best_d {
+			return true
+		}
+	}
+	return false
+}
+
 try_pickup :: proc(
 	coins: ^[dynamic]Dropped_Coin,
 	player_pos: rl.Vector2,

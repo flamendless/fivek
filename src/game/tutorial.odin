@@ -41,14 +41,41 @@ tutorial_content_layout :: proc(
 	ctrl_font: i32,
 	icon_size: f32,
 	ctrl_line_step: i32,
+	line_gap: f32,
+	section_gap: f32,
 ) {
-	heading_font = ui_font(g, 18)
-	body_font = ui_font(g, 14)
-	ctrl_font = ui_font(g, 14)
+	nav_btn := nav_button_bounds(g, "Back")
+	top_reserve := nav_btn.y + nav_btn.height + f32(ui_px(g, 8))
+	top_reserve = max(top_reserve, f32(ui_px(g, TUTORIAL_CONTENT_TOP_DESIGN)))
+	nav_reserve := f32(ui_px(g, 52))
+	hint_reserve := f32(ui_px(g, 40))
+	avail_h := g.view.game_size.y - top_reserve - nav_reserve - hint_reserve
+
+	scale := settings_text_scale(g)
+	heading_font = ui_font(g, i32(max(13.0, 18.0 / scale)))
+	body_font = ui_font(g, i32(max(11.0, 14.0 / scale)))
+	ctrl_font = ui_font(g, i32(max(11.0, 14.0 / scale)))
 	icon_size = f32(ui_px(g, 20))
-	line_gap := f32(ui_px(g, 10))
-	section_gap := f32(ui_px(g, 20))
+	line_gap = f32(ui_px(g, 10))
+	section_gap = f32(ui_px(g, 20))
 	ctrl_line_step = ctrl_font + ui_px(g, 6)
+
+	for _ in 0 ..< 28 {
+		panel_extra := f32(ui_px(g, TUTORIAL_PANEL_PAD_Y_DESIGN)) * 2
+		goal_block_h := f32(heading_font) + line_gap + f32(len(TUTORIAL_GOAL_LINES)) * (f32(body_font) + line_gap)
+		ctrl_block_h := f32(heading_font) + line_gap + f32(GAMEPLAY_CONTROL_ROW_COUNT) * f32(ctrl_line_step)
+		content_h = goal_block_h + section_gap + ctrl_block_h
+		if content_h + panel_extra <= avail_h {
+			break
+		}
+		heading_font = max(ui_font(g, 11), heading_font - 1)
+		body_font = max(ui_font(g, 9), body_font - 1)
+		ctrl_font = max(ui_font(g, 9), ctrl_font - 1)
+		icon_size = max(f32(ui_px(g, 14)), icon_size - 1)
+		ctrl_line_step = ctrl_font + ui_px(g, 5)
+		line_gap = max(f32(ui_px(g, 6)), line_gap - 1)
+		section_gap = max(f32(ui_px(g, 12)), section_gap - 1)
+	}
 
 	content_w = f32(rl.MeasureText("Goal", heading_font))
 	for line in TUTORIAL_GOAL_LINES {
@@ -84,7 +111,17 @@ tutorial_content_layout :: proc(
 	goal_block_h := f32(heading_font) + line_gap + f32(len(TUTORIAL_GOAL_LINES)) * (f32(body_font) + line_gap)
 	ctrl_block_h := f32(heading_font) + line_gap + f32(GAMEPLAY_CONTROL_ROW_COUNT) * f32(ctrl_line_step)
 	content_h = goal_block_h + section_gap + ctrl_block_h
-	content_y = f32(ui_px(g, TUTORIAL_CONTENT_TOP_DESIGN))
+	panel_extra := f32(ui_px(g, TUTORIAL_PANEL_PAD_Y_DESIGN)) * 2
+	content_y = top_reserve
+	if content_h + panel_extra <= avail_h {
+		extra := avail_h - content_h - panel_extra
+		content_y += extra * 0.35
+	} else {
+		content_y = max(
+			top_reserve,
+			g.view.game_size.y - nav_reserve - hint_reserve - content_h - panel_extra,
+		)
+	}
 	return
 }
 
@@ -200,10 +237,10 @@ update_tutorial :: proc(g: ^Game) {
 		interact_radius,
 	)
 
-	if fish_down && !g.input.fish_was_down {
+	if input.key_pressed(.F) || (fish_down && !g.input.fish_was_down) {
 		person.try_give_item(people, pl.pos, pl.size, interact_radius, .Fish, &g.tutorial.stats)
 	}
-	if bread_down && !g.input.bread_was_down {
+	if input.key_pressed(.B) || (bread_down && !g.input.bread_was_down) {
 		person.try_give_item(people, pl.pos, pl.size, interact_radius, .Bread, &g.tutorial.stats)
 	}
 	g.input.fish_was_down = fish_down
@@ -228,10 +265,8 @@ draw_tutorial_centered_text :: proc(g: ^Game, text: cstring, y: f32, font_size: 
 }
 
 draw_tutorial :: proc(g: ^Game) {
-	content_y, content_h, content_w, heading_font, body_font, ctrl_font, icon_size, ctrl_line_step :=
+	content_y, content_h, content_w, heading_font, body_font, ctrl_font, icon_size, ctrl_line_step, line_gap, section_gap :=
 		tutorial_content_layout(g)
-	line_gap := f32(ui_px(g, 10))
-	section_gap := f32(ui_px(g, 20))
 	panel_pad_x := f32(ui_px(g, TUTORIAL_PANEL_PAD_X_DESIGN))
 	panel_pad_y := f32(ui_px(g, TUTORIAL_PANEL_PAD_Y_DESIGN))
 	panel_w := content_w + panel_pad_x * 2
@@ -241,7 +276,6 @@ draw_tutorial :: proc(g: ^Game) {
 
 	rl.BeginMode2D(g.cameras.ui_camera)
 	draw_title_pattern_bg(g)
-	draw_menu_ambient_fx(g)
 
 	if g.tutorial.crowd != nil && g.tutorial.player != nil {
 		view := tutorial_view_rect(g)
@@ -290,7 +324,7 @@ draw_tutorial :: proc(g: ^Game) {
 	draw_tutorial_centered_text(g, "Controls", y, heading_font, theme.TEXT_INK)
 	y += f32(heading_font) + line_gap
 
-	draw_centered_gameplay_controls(g, i32(y), ctrl_font, icon_size, ctrl_line_step)
+	draw_centered_gameplay_controls_ink(g, i32(y), ctrl_font, icon_size, ctrl_line_step)
 
 	if g.tutorial.into_play {
 		draw_bottom_center_hint_offset(g, "Space / Enter / E - Start", ui_px(g, 12))
@@ -304,5 +338,5 @@ draw_bottom_center_hint_offset :: proc(g: ^Game, msg: cstring, bottom_pad: i32) 
 	w := rl.MeasureText(msg, font)
 	x := (i32(g.view.game_size.x) - w) / 2
 	y: i32 = i32(g.view.game_size.y) - font - bottom_pad
-	rl.DrawText(msg, x, y, font, rl.RED)
+	title_draw_centered_outlined(g, msg, f32(y), f32(font), title_char_spacing(g, 1), rl.WHITE, rl.BLACK)
 }

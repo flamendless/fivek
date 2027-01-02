@@ -1,0 +1,36 @@
+warnings=35
+WARNING: GL: NPOT textures extension not found, limited NPOT support (no-mipmaps, no-repeat)
+WARNING: IMAGE: ImageFromImage(), rectangle provided not valid
+WARNING: IMAGE: ImageFromImage(), rectangle provided not valid
+WARNING: IMAGE: ImageFromImage(), rectangle provided not valid
+WARNING: IMAGE: ImageFromImage(), rectangle provided not valid
+WARNING: IMAGE: ImageFromImage(), rectangle provided not valid
+WARNING: IMAGE: ImageFromImage(), rectangle provided not valid
+WARNING: IMAGE: ImageFromImage(), rectangle provided not valid
+WARNING: IMAGE: ImageFromImage(), rectangle provided not valid
+WARNING: IMAGE: ImageFromImage(), rectangle provided not valid
+WARNING: IMAGE: ImageFromImage(), rectangle provided not valid
+WARNING: IMAGE: ImageFromImage(), rectangle provided not valid
+WARNING: IMAGE: ImageFromImage(), rectangle provided not valid
+WARNING: IMAGE: ImageFromImage(), rectangle provided not valid
+WARNING: IMAGE: ImageFromImage(), rectangle provided not valid
+WARNING: IMAGE: ImageFromImage(), rectangle provided not valid
+WARNING: IMAGE: ImageFromImage(), rectangle provided not valid
+WARNING: IMAGE: ImageFromImage(), rectangle provided not valid
+WARNING: IMAGE: ImageFromImage(), rectangle provided not valid
+WARNING: IMAGE: ImageFromImage(), rectangle provided not valid
+WARNING: IMAGE: ImageFromImage(), rectangle provided not valid
+WARNING: IMAGE: ImageFromImage(), rectangle provided not valid
+WARNING: IMAGE: ImageFromImage(), rectangle provided not valid
+WARNING: IMAGE: ImageFromImage(), rectangle provided not valid
+WARNING: IMAGE: ImageFromImage(), rectangle provided not valid
+WARNING: IMAGE: ImageFromImage(), rectangle provided not valid
+WARNING: IMAGE: ImageFromImage(), rectangle provided not valid
+WARNING: IMAGE: ImageFromImage(), rectangle provided not valid
+WARNING: IMAGE: ImageFromImage(), rectangle provided not valid
+WARNING: IMAGE: ImageFromImage(), rectangle provided not valid
+WARNING: IMAGE: ImageFromImage(), rectangle provided not valid
+WARNING: IMAGE: ImageFromImage(), rectangle provided not valid
+WARNING: IMAGE: ImageFromImage(), rectangle provided not valid
+WARNING: IMAGE: ImageFromImage(), rectangle provided not valid
+WARNING: IMAGE: ImageFromImage(), rectangle provided not valid

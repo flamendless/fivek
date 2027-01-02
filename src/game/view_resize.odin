@@ -4,6 +4,7 @@ import "core:fmt"
 import "core:log"
 import "core:math"
 import "core:strconv"
+import "../input"
 import rl "vendor:raylib"
 import "../config"
 
@@ -119,6 +120,15 @@ display_set_fullscreen :: proc(g: ^Game, enabled: bool) {
 		sync_display_from_window(g)
 	}
 	log.infof("display fullscreen=%v window=%.0fx%.0f", g.display.fullscreen, g.view.window_size.x, g.view.window_size.y)
+}
+
+tick_fullscreen_escape :: proc(g: ^Game) {
+	if !g.display.fullscreen {
+		return
+	}
+	if input.key_pressed(.ESCAPE) {
+		display_set_fullscreen(g, false)
+	}
 }
 
 tick_display :: proc(g: ^Game) {

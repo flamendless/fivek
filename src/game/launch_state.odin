@@ -4,7 +4,7 @@ import "core:strconv"
 import "core:strings"
 import "../config"
 
-when config.IS_DEBUG {
+when config.IS_DEBUG || config.QA_VISUAL {
 
 launch_state_end_lineup :: proc(state: string) -> (lineup: int, ok: bool) {
 	prefix := "end:"
@@ -39,6 +39,10 @@ apply_launch_state :: proc(g: ^Game) {
 		debug_enter_epilogue_roam(g, 0)
 	case "title":
 		g.mode = .Title
+	case "settings":
+		g.mode = .Title
+		g.title.settings_open = true
+		g.title.settings_tab = .General
 	case "tutorial":
 		enter_tutorial(g, false)
 	case "disclaimer":

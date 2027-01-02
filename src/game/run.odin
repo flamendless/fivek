@@ -215,7 +215,7 @@ start_run :: proc(g: ^Game, continue_save: bool) {
 when config.IS_DEBUG {
 	debug_reload_current_state :: proc(g: ^Game) {
 		switch g.mode {
-		case .Splash, .Disclaimer, .Title, .Stats, .Achievements, .Credits:
+		case .Splash, .Disclaimer, .Title, .Stats, .Achievements, .Credits, .Goodbye:
 			reload_title_random(g)
 		case .Tutorial:
 			reload_title_random(g)

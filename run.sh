@@ -33,6 +33,7 @@ Commands:
 	wasm-run     Build wasm (DEBUG) and serve web/ with miniserve
 	wasm-package       Build shareable browser folders under dist/ [mac|win|all]
 	wasm-package-debug Same as wasm-package with DEBUG wasm (-g, -O0); STATE= for START_STATE
+	capture-itch       Headless screenshots for docs/itch (CAPTURE_MODE, needs xvfb-run)
 	clear-save         Remove native save files; hint for clearing browser save
 EOF
 }
@@ -64,6 +65,41 @@ build_autotest_full() {
 		-define:DEBUG=true \
 		-define:AUTOTEST_SKIP_EPILOGUE=false \
 		-define:TARGET_POPULATION=48
+}
+
+capture_itch() {
+	build_game -define:CAPTURE_MODE=true -define:CAPTURE_ITCH=true -define:START_STATE=title
+	mkdir -p docs/itch/screenshots
+	if command -v xvfb-run >/dev/null 2>&1; then
+		xvfb-run -a -s "-screen 0 960x540x24" "${OUT_GAME}"
+	else
+		echo "capture-itch: xvfb-run not found; running on current DISPLAY" >&2
+		"${OUT_GAME}"
+	fi
+	if [[ -f docs/itch/screenshots/01-title.png ]]; then
+		local cover_src="docs/itch/screenshots/03-playing.png"
+		if [[ ! -f "${cover_src}" ]]; then
+			cover_src="docs/itch/screenshots/01-title.png"
+		fi
+		if command -v ffmpeg >/dev/null 2>&1; then
+			local font="${ROOT}/assets/fonts/sholom/Sholom-Yz3J4.ttf"
+			local vf="scale=1260:1000:force_original_aspect_ratio=increase,crop=900:560:180:200,scale=630:500"
+			if [[ -f "${font}" ]]; then
+				vf="${vf},drawtext=fontfile=${font}:text='Bread, Fish, Repeat':fontsize=36:fontcolor=white:borderw=3:bordercolor=black@0.85:shadowcolor=black@0.6:shadowx=2:shadowy=2:x=(w-text_w)/2:y=h*0.06"
+				sans="/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
+				if [[ -f "${sans}" ]]; then
+					vf="${vf},drawtext=fontfile=${sans}:text='5000x':fontsize=44:fontcolor=white:borderw=3:bordercolor=black@0.85:shadowcolor=black@0.6:shadowx=2:shadowy=2:x=(w-text_w)/2:y=h*0.06+44"
+				fi
+			fi
+			ffmpeg -y -loglevel error -i "${cover_src}" -vf "${vf}" docs/itch/cover.png
+		else
+			cp -f "${cover_src}" docs/itch/cover.png
+		fi
+	fi
+	if command -v ffmpeg >/dev/null 2>&1; then
+		ffmpeg -y -loglevel error -framerate 1 -pattern_type glob -i 'docs/itch/screenshots/*.png' \
+			-vf "scale=960:-1:flags=lanczos" -loop 0 docs/itch/preview.gif || true
+	fi
 }
 
 ensure_wasm_ld() {
@@ -201,6 +237,9 @@ build_wasm() {
 		--js-library "${FIVEK_STORAGE_JS}" \
 		-sUSE_GLFW=3 \
 		-sASYNCIFY \
+		-sEXPORTED_FUNCTIONS=['_malloc','_free','_main_start','_main_update','_main_end','_web_on_page_visible','_fivek_receive_import_text'] \
+		-sEXPORTED_RUNTIME_METHODS=['UTF8ToString','lengthBytesUTF8','stringToNewUTF8'] \
+		-sDEFAULT_LIBRARY_FUNCS_TO_INCLUDE=['fivek_import_save_text'] \
 		-sWARN_ON_UNDEFINED_SYMBOLS=0 \
 		--preload-file "${ROOT}/assets@assets" \
 		--shell-file "${INDEX_SHELL}" \
@@ -422,8 +461,8 @@ case "${cmd}" in
 	check)
 		odin check src/main.odin -file
 		odin check src/main.odin -file -define:AUTOTEST=true
-		odin check src/web
-		odin check src/web -define:DEBUG=true
+		odin check src/web -target:js_wasm32
+		odin check src/web -target:js_wasm32 -define:DEBUG=true
 		;;
 	wasm)
 		build_wasm
@@ -433,6 +472,9 @@ case "${cmd}" in
 		;;
 	clear-save)
 		clear_save
+		;;
+	capture-itch)
+		capture_itch
 		;;
 	wasm-run)
 		build_wasm debug

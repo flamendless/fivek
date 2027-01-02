@@ -308,6 +308,9 @@ free_people :: proc(p: ^People) {
 }
 
 person_rect_at :: proc(p: ^People, i: int) -> rl.Rectangle {
+	if p == nil || i < 0 || i >= len(p.rows) {
+		return {}
+	}
 	t := p.rows[i].transform
 	return {t.pos_x, t.pos_y, t.size_w, t.size_h}
 }

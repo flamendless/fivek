@@ -17,18 +17,38 @@ draw_title_pattern_bg :: proc(g: ^Game) {
 }
 
 draw_title :: proc(g: ^Game) {
-	headline_size := title_font_size(g, 28)
+	headline_size := title_font_size(g, title_headline_sholom_design(g))
 	headline_spacing := title_char_spacing(g, 1)
-	menu_size := title_font_size(g, 20)
-	menu_spacing := title_char_spacing(g, 1)
-	menu_step := f32(ui_px(g, 28))
-
+	suffix_design := i32(title_headline_suffix_design(g))
 	rl.BeginMode2D(g.cameras.ui_camera)
 
 	draw_title_pattern_bg(g)
-	draw_menu_ambient_fx(g)
 
-	top := f32(ui_px(g, 32))
+	if g.title.confirm_new_game {
+		draw_title_new_game_confirm(g)
+		if g.save_notice != "" {
+			draw_save_notice_banner(g)
+		}
+		rl.EndMode2D()
+		return
+	}
+
+	if !g.title.settings_open {
+		draw_menu_ambient_fx(g)
+	}
+
+	if g.title.settings_open {
+		draw_title_settings_overlay(g)
+		rl.EndMode2D()
+		return
+	}
+
+	top := f32(ui_px(g, 28))
+	if settings_text_scale(g) >= 1.45 {
+		top = f32(ui_px(g, 14))
+	} else if settings_text_scale(g) >= 1.25 {
+		top = f32(ui_px(g, 20))
+	}
 	headline_gap := f32(ui_px(g, 4))
 	y := top
 	title_draw_centered_outlined(g, TITLE_HEADLINE_SHOLOM, y, headline_size, headline_spacing, rl.WHITE, rl.BLACK)
@@ -38,32 +58,38 @@ draw_title :: proc(g: ^Game) {
 		g,
 		TITLE_HEADLINE_SUFFIX,
 		y,
-		TITLE_HEADLINE_SUFFIX_FONT_DESIGN,
+		suffix_design,
 		rl.WHITE,
 		rl.BLACK,
 	)
-	m = title_measure_default(g, TITLE_HEADLINE_SUFFIX, TITLE_HEADLINE_SUFFIX_FONT_DESIGN)
+	m = title_measure_default(g, TITLE_HEADLINE_SUFFIX, suffix_design)
 	y += m.y + headline_gap
 
-	if !g.title.settings_open {
-		_, menu_y := title_menu_layout(g, menu_size, menu_spacing, menu_step)
-		for slot in 0 ..< title_menu_slot_count(g) {
-			item := title_menu_slot_item(g, slot)
-			label := title_menu_label(item, g)
-			btn_bounds := title_menu_button_bounds(g, label, menu_y, menu_size, menu_spacing)
-			btn: assets.Cozy_Button = .Normal
-			if g.title.hovered_menu == slot {
-				btn = rl.IsMouseButtonDown(.LEFT) ? .Pressed : .Hover
-			}
-			ui_assets.draw_wood_button(btn, btn_bounds)
-			title_draw_centered(g, label, menu_y, menu_size, menu_spacing, theme.TEXT_INK)
-			menu_y += menu_step
+	menu_size, menu_spacing := title_menu_metrics(g)
+	for slot in 0 ..< title_menu_slot_count(g) {
+		item := title_menu_slot_item(g, slot)
+		label := title_menu_label(item, g)
+		btn_bounds := title_menu_slot_bounds(g, slot, menu_size, menu_spacing)
+		btn: assets.Cozy_Button = .Normal
+		if g.title.hovered_menu == slot {
+			btn = rl.IsMouseButtonDown(.LEFT) ? .Pressed : .Hover
 		}
-
+		ui_assets.draw_wood_button(btn, btn_bounds)
+		text_y := title_menu_slot_text_y(g, slot, menu_size, menu_spacing)
+		col, _ := title_menu_slot_grid(g, slot)
+		cx := title_menu_column_center_x(g, col)
+		title_draw_centered_at(g, label, cx, text_y, menu_size, menu_spacing, theme.TEXT_INK)
+	}
+	if !config.CAPTURE_MODE {
 		social.draw_row(assets.atlas(.Social), g.title.hovered_social, true, g.view.game_size, g.view.ui_scale)
 	}
+	if g.save_notice != "" {
+		draw_save_notice_banner(g)
+	}
 
-	when !config.IS_DEBUG {
+	rl.EndMode2D()
+
+	when !config.IS_DEBUG && !config.CAPTURE_MODE {
 		ver := fmt.ctprintf("build: v%s", g.defs.version)
 		ver_m := title_measure_default(g, ver, TITLE_VERSION_FONT_DESIGN)
 		ver_pad := f32(ui_px(g, 8))
@@ -72,12 +98,8 @@ draw_title :: proc(g: ^Game) {
 		ver_font := rl.GetFontDefault()
 		ver_size := f32(ui_font(g, TITLE_VERSION_FONT_DESIGN))
 		ver_spacing := title_char_spacing(g, 1)
+		rl.BeginMode2D(g.cameras.ui_camera)
 		rl.DrawTextEx(ver_font, ver, {ver_x, ver_y}, ver_size, ver_spacing, rl.RED)
+		rl.EndMode2D()
 	}
-
-	if g.title.settings_open {
-		draw_title_settings_overlay(g)
-	}
-
-	rl.EndMode2D()
 }

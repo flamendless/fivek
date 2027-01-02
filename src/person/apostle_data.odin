@@ -80,18 +80,18 @@ roll_stat_amount :: proc(r: ^Apostle_Rng, kind: Stat_Kind, tier: Req_Tier) -> u3
 	case .Total_Served:
 		switch tier {
 		case .Low:
-			return roll_u32_inclusive(r, 80, 200)
+			return roll_u32_inclusive(r, 20, 50)
 		case .High:
-			return roll_u32_inclusive(r, 250, 600)
+			return roll_u32_inclusive(r, 100, 250)
 		case .Judas:
 			return roll_u32_inclusive(r, 1800, 3500)
 		}
 	case .Fish_Given, .Bread_Given:
 		switch tier {
 		case .Low:
-			return roll_u32_inclusive(r, 60, 180)
+			return roll_u32_inclusive(r, 15, 60)
 		case .High:
-			return roll_u32_inclusive(r, 200, 500)
+			return roll_u32_inclusive(r, 80, 200)
 		case .Judas:
 			return roll_u32_inclusive(r, 500, 1000)
 		}
@@ -161,30 +161,127 @@ roll_apostle_requirements :: proc(seed: u64, slot: int) -> Apostle_Requirements 
 	rng := apostle_rng_init(seed ~ mix)
 	out: Apostle_Requirements
 
+	if slot == PETER_APOSTLE_IDX {
+		out.reqs[0] = Apostle_Req{kind = .Fish_Given, amount = 6}
+		out.reqs[1] = Apostle_Req{kind = .Bread_Given, amount = 6}
+		out.count = 2
+		return out
+	}
+
 	if slot == JUDAS_APOSTLE_IDX {
 		kinds := pick_distinct_kinds(&rng, STAT_KIND_COUNT)
+		budget := apostle_judas_effort_budget(&rng)
+		shares := apostle_split_effort_budget(&rng, budget, STAT_KIND_COUNT)
 		for i in 0 ..< STAT_KIND_COUNT {
-			out.reqs[i] = Apostle_Req {
-				kind = kinds[i],
-				amount = roll_stat_amount(&rng, kinds[i], .Judas),
-			}
+			amount := apostle_amount_from_effort(kinds[i], shares[i])
+			amount = apostle_judas_cap_amount(kinds[i], amount)
+			out.reqs[i] = Apostle_Req{kind = kinds[i], amount = amount}
 		}
 		out.count = u8(STAT_KIND_COUNT)
 		return out
 	}
 
-	two_req := apostle_rng_u32(&rng) % 2 == 0
-	tier := two_req ? Req_Tier.Low : Req_Tier.High
-	n := two_req ? 2 : 1
+	n := apostle_rng_u32(&rng) % 3 == 0 ? 2 : 1
 	kinds := pick_distinct_kinds(&rng, n)
+	budget := apostle_roll_effort_budget(&rng, slot)
+	shares := apostle_split_effort_budget(&rng, budget, n)
 	for i in 0 ..< n {
-		out.reqs[i] = Apostle_Req {
-			kind = kinds[i],
-			amount = roll_stat_amount(&rng, kinds[i], tier),
-		}
+		amount := apostle_amount_from_effort(kinds[i], shares[i])
+		out.reqs[i] = Apostle_Req{kind = kinds[i], amount = amount}
 	}
 	out.count = u8(n)
 	return out
+}
+
+apostle_stat_effort_per_unit :: proc(kind: Stat_Kind) -> f32 {
+	switch kind {
+	case .Fish_Given, .Bread_Given:
+		return 1.35
+	case .Fed_Kids:
+		return 0.9
+	case .Fed_Young:
+		return 1.05
+	case .Fed_Adults, .Total_Served:
+		return 1.2
+	case .Distance_Walked:
+		return 1.0 / 2800.0
+	}
+	return 1
+}
+
+apostle_amount_from_effort :: proc(kind: Stat_Kind, effort: f32) -> u32 {
+	if effort <= 0 {
+		return 1
+	}
+	per := apostle_stat_effort_per_unit(kind)
+	raw := effort / per
+	amt := u32(raw + 0.5)
+	switch kind {
+	case .Fish_Given, .Bread_Given:
+		return max(u32(6), amt)
+	case .Distance_Walked:
+		return max(u32(1200), amt)
+	case .Fed_Kids, .Fed_Young, .Fed_Adults, .Total_Served:
+		return max(u32(8), amt)
+	}
+	return max(u32(1), amt)
+}
+
+apostle_effort_budget_range :: proc(slot: int) -> (lo, hi: f32) {
+	idx := f32(max(1, slot))
+	lo = 20 + (idx - 1) * 12
+	hi = lo + 10 + idx * 2
+	return lo, hi
+}
+
+apostle_roll_effort_budget :: proc(r: ^Apostle_Rng, slot: int) -> f32 {
+	lo, hi := apostle_effort_budget_range(slot)
+	t := f32(apostle_rng_u32(r) % 1000) / 1000.0
+	return lo + (hi - lo) * t
+}
+
+apostle_judas_effort_budget :: proc(r: ^Apostle_Rng) -> f32 {
+	lo, hi := f32(95), f32(118)
+	t := f32(apostle_rng_u32(r) % 1000) / 1000.0
+	return lo + (hi - lo) * t
+}
+
+apostle_split_effort_budget :: proc(r: ^Apostle_Rng, total: f32, n: int) -> [STAT_KIND_COUNT]f32 {
+	out: [STAT_KIND_COUNT]f32
+	if n <= 0 {
+		return out
+	}
+	if n == 1 {
+		out[0] = total
+		return out
+	}
+	remaining := total
+	for i in 0 ..< n - 1 {
+		frac := 0.22 + f32(apostle_rng_u32(r) % 280) / 1000.0
+		part := remaining * frac
+		out[i] = part
+		remaining -= part
+	}
+	out[n - 1] = max(remaining, total * 0.12)
+	return out
+}
+
+apostle_judas_cap_amount :: proc(kind: Stat_Kind, amount: u32) -> u32 {
+	switch kind {
+	case .Fed_Adults:
+		return min(amount, 3200)
+	case .Fed_Kids:
+		return min(amount, 1900)
+	case .Fed_Young:
+		return min(amount, 2100)
+	case .Fish_Given, .Bread_Given:
+		return min(amount, 2000)
+	case .Distance_Walked:
+		return min(amount, 38000)
+	case .Total_Served:
+		return min(amount, 4800)
+	}
+	return amount
 }
 
 apostle_reject_speech_text :: proc(p: ^People, apostle_idx: int) -> cstring {

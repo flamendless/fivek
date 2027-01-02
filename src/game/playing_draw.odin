@@ -26,11 +26,18 @@ draw_playing :: proc(g: ^Game) {
 		avail := person.run_stats_available(g.run.run_stats, g.run.stats_pledged)
 		person.draw_apostle_overlays(g.scene.people, view, g.scene.player.pos, g.scene.player.size, avail)
 		person.draw_apostle_perk_bubbles(g.scene.people, view)
-		if g.input.interact_index >= 0 {
-			person.draw_person_outline(g.scene.people, g.input.interact_index, rl.RED)
-		}
-		if g.input.apostle_interact_index >= 0 {
-			person.draw_person_outline(g.scene.people, g.input.apostle_interact_index, theme.DEBUG_CYAN)
+		if g.scene.people != nil {
+			if g.input.interact_index >= 0 && g.input.interact_index < len(g.scene.people.rows) {
+				person.draw_person_outline(g.scene.people, g.input.interact_index, rl.RED)
+			}
+			if g.input.apostle_interact_index >= 0 &&
+			   g.input.apostle_interact_index < len(g.scene.people.rows) {
+				person.draw_person_outline(
+					g.scene.people,
+					g.input.apostle_interact_index,
+					theme.DEBUG_CYAN,
+				)
+			}
 		}
 		player.draw(g.scene.player)
 		draw_dove_world(g, view)

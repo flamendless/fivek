@@ -147,6 +147,8 @@ Game :: struct {
 	achievement_toasts:   Achievement_Toast_Stack,
 	epilogue:             Game_Epilogue,
 	dove:                 Game_Dove,
+	user_settings:        User_Settings,
+	save_notice:          cstring,
 }
 
 init :: proc(defs := Game_Defs{}) -> ^Game {
@@ -157,6 +159,11 @@ init :: proc(defs := Game_Defs{}) -> ^Game {
 	g.mode = .Splash
 	g.prefs.intro_seen = load_intro_seen()
 	g.prefs.tutorial_seen = load_tutorial_seen()
+	g.user_settings = load_user_settings()
+	when config.QA_TEXT_SCALE > 0 {
+		g.user_settings.text_scale = config.QA_TEXT_SCALE
+		clamp_settings(&g.user_settings)
+	}
 	g.title.hovered_menu = -1
 	g.title.hovered_social = -1
 	g.title.hovered_settings = -1
@@ -195,7 +202,7 @@ write_seed_text :: proc(seed: u64, buf: ^[32]u8) -> int {
 }
 
 loop :: proc(g: ^Game) {
-	for !rl.WindowShouldClose() {
+	for !rl.WindowShouldClose() && !app_quit_requested() {
 		update(g)
 		draw(g)
 		g.frame += 1
@@ -213,8 +220,17 @@ update :: proc(g: ^Game) {
 	}
 	toggle_dev_panel(g)
 	tick_display(g)
+	tick_fullscreen_escape(g)
 	tick_web_page_visibility(g)
 	tick_ui_pointer(g)
+	when config.CAPTURE_MODE {
+		if tick_promo_capture(g) {
+			return
+		}
+	}
+	when config.QA_VISUAL {
+		tick_qa_visual_capture(g)
+	}
 	if g.display.dev_open {
 		update_dev_panel(g)
 		dt := rl.GetFrameTime()
@@ -226,7 +242,7 @@ update :: proc(g: ^Game) {
 			debug_queue_random_achievement_toast(g)
 		}
 	}
-	menu_fx := menu_fx_mode(g.mode)
+	menu_fx := menu_fx_mode(g.mode) && !g.user_settings.reduced_motion
 	if menu_fx {
 		title_fx_on_enter(g)
 	} else {
@@ -266,6 +282,7 @@ update :: proc(g: ^Game) {
 	pattern_screen_last_mode = g.mode
 
 	dt := rl.GetFrameTime()
+	audio_update(g, dt)
 	if len(g.achievement_pending) > 0 {
 		save_achievements(&g.ach_state)
 	}
@@ -342,6 +359,8 @@ close :: proc(g: ^Game) {
 	delete(g.run.apostle_bits)
 	delete(g.run.visited_chunks)
 	dove_free(g)
+	audio_shutdown()
+	save_user_settings(g.user_settings)
 	delete(g.achievement_pending)
 	delete(g.achievement_toasts.entries)
 	free(g)

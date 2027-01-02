@@ -32,6 +32,7 @@
 	</style>
 </head>
 <body>
+	<input type="file" id="fivek-save-import" accept=".b64,.txt,text/plain" style="display:none">
 	<canvas id="canvas" width="960" height="540" tabindex="0"
 		oncontextmenu="event.preventDefault()"
 		onmousedown="event.target.focus()"
@@ -82,6 +83,54 @@
 				e._start();
 				e.main_start();
 				document.getElementById("canvas").focus();
+				var unlockOnce = function () {
+					if (Module.web_audio_unlock) {
+						Module.web_audio_unlock();
+					}
+				};
+				document.getElementById("canvas").addEventListener("mousedown", unlockOnce, { once: true });
+				document.getElementById("canvas").addEventListener("keydown", unlockOnce, { once: true });
+
+				function deliverImportText(text) {
+					if (!text || !e.fivek_receive_import_text) {
+						return;
+					}
+					var ptr = stringToNewUTF8(text);
+					e.fivek_receive_import_text(ptr);
+					_free(ptr);
+				}
+				Module.fivek_import_save_text = deliverImportText;
+
+				document.addEventListener("paste", function (ev) {
+					if (!ev.clipboardData) {
+						return;
+					}
+					var text = ev.clipboardData.getData("text/plain") || "";
+					if (!text) {
+						return;
+					}
+					deliverImportText(text);
+					ev.preventDefault();
+				});
+
+				var importInput = document.getElementById("fivek-save-import");
+				if (importInput) {
+					importInput.addEventListener("change", function (ev) {
+						var file = ev.target && ev.target.files && ev.target.files[0];
+						if (!file) {
+							return;
+						}
+						var reader = new FileReader();
+						reader.onload = function () {
+							var text = reader.result || "";
+							if (!text) {
+								return;
+							}
+							deliverImportText(text);
+						};
+						reader.readAsText(file);
+					});
+				}
 
 				function notify_visible(visible) {
 					if (e.web_on_page_visible) {

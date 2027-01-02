@@ -8,7 +8,12 @@ update_goodbye :: proc(g: ^Game) {
 	   rl.IsKeyPressed(.ESCAPE) ||
 	   rl.IsKeyPressed(.SPACE) ||
 	   rl.IsMouseButtonPressed(.LEFT) {
-		request_app_shutdown()
+		when ODIN_OS == .JS {
+			reload_title_random(g)
+			g.mode = .Title
+		} else {
+			request_app_shutdown()
+		}
 	}
 }
 
@@ -22,8 +27,15 @@ draw_goodbye :: proc(g: ^Game) {
 	m := title_measure(g, "Thanks for playing", headline, spacing)
 	y += m.y + f32(ui_px(g, 24))
 	body := ui_font(g, 16)
-	line1: cstring = "You can close this tab."
-	line2: cstring = "Press Enter, Escape, or click to exit."
+	line1: cstring
+	line2: cstring
+	when ODIN_OS == .JS {
+		line1 = "Your progress is saved in this browser."
+		line2 = "Press Enter, Escape, or click to return to the title."
+	} else {
+		line1 = "Thanks for visiting."
+		line2 = "Press Enter, Escape, or click to exit."
+	}
 	draw_goodbye_centered_body(g, line1, y, body)
 	y += f32(body) + f32(ui_px(g, 8))
 	draw_goodbye_centered_body(g, line2, y, body)

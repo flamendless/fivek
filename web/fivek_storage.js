@@ -90,8 +90,59 @@ addToLibrary({
 		localStorage.removeItem("fivek:save_fivek.bin");
 	},
 
+  $fivek_local_storage_set: function(key, ptr) {
+		try {
+			localStorage.setItem(key, UTF8ToString(ptr));
+			return 1;
+		} catch (e) {
+			window.__fivekStorageError = String(e);
+			return 0;
+		}
+	},
   fivek_web_storage_set: function(ptr) {
-		localStorage.setItem("fivek:save_fivek.bin", UTF8ToString(ptr));
+		var primary = "fivek:save_fivek.bin";
+		var backup = "fivek:save_fivek.bin.bak";
+		var payload = UTF8ToString(ptr);
+		try {
+			var prev = localStorage.getItem(primary);
+			if (prev) {
+				localStorage.setItem(backup, prev);
+			}
+		} catch (e) {}
+		fivek_local_storage_set(primary, ptr);
+	},
+  fivek_settings_storage_get: function(buf, max_len) {
+		var s = localStorage.getItem("fivek:settings_v1");
+		if (!s) {
+			return 0;
+		}
+		stringToUTF8(s, buf, max_len);
+		return lengthBytesUTF8(s);
+	},
+  fivek_settings_storage_get_len: function() {
+		var s = localStorage.getItem("fivek:settings_v1");
+		if (!s) {
+			return 0;
+		}
+		return lengthBytesUTF8(s);
+	},
+  fivek_settings_storage_set: function(ptr) {
+		return fivek_local_storage_set("fivek:settings_v1", ptr) ? 1 : 0;
+	},
+  web_storage_error_len: function() {
+		var e = window.__fivekStorageError || "";
+		return lengthBytesUTF8(e);
+	},
+  web_storage_error_get: function(buf, max_len) {
+		var e = window.__fivekStorageError || "";
+		if (!e) {
+			return 0;
+		}
+		stringToUTF8(e, buf, max_len);
+		return lengthBytesUTF8(e);
+	},
+  web_audio_unlock: function() {
+		window.__fivekAudioUnlocked = true;
 	},
 
   web_set_system_cursor_visible: function(visible) {
@@ -111,7 +162,16 @@ addToLibrary({
 				canvas.webkitRequestFullscreen ||
 				canvas.mozRequestFullScreen;
 			if (req) {
-				req.call(canvas);
+				var p = req.call(canvas);
+				if (p && typeof p.catch === "function") {
+					p.catch(function() {
+						window.__fivekFullscreen = false;
+						fivek_apply_fullscreen_layout(false);
+					});
+				}
+			} else {
+				window.__fivekFullscreen = false;
+				fivek_apply_fullscreen_layout(false);
 			}
 		} else {
 			var exitFn =
@@ -237,6 +297,49 @@ addToLibrary({
 		fivek_request_canvas_fullscreen(!!enabled);
 	},
 
+  web_download_text_file: function(filename_ptr, body_ptr) {
+		var name = UTF8ToString(filename_ptr) || "fivek_export.b64";
+		var body = UTF8ToString(body_ptr) || "";
+		var blob = new Blob([body], { type: "text/plain;charset=utf-8" });
+		var url = URL.createObjectURL(blob);
+		var a = document.createElement("a");
+		a.href = url;
+		a.download = name;
+		document.body.appendChild(a);
+		a.click();
+		a.remove();
+		setTimeout(function () {
+			URL.revokeObjectURL(url);
+		}, 2000);
+	},
+  web_clipboard_write_text: function(text_ptr) {
+		var text = UTF8ToString(text_ptr);
+		if (!text) {
+			return 0;
+		}
+		if (navigator.clipboard && navigator.clipboard.writeText) {
+			navigator.clipboard.writeText(text).catch(function () {});
+			return 1;
+		}
+		return 0;
+	},
+  web_trigger_save_file_import: function() {
+		var el = document.getElementById("fivek-save-import");
+		if (el) {
+			el.value = "";
+			el.click();
+		}
+	},
+  fivek_import_save_text: function(jsText) {
+		if (!jsText || !Module._fivek_receive_import_text) {
+			return;
+		}
+		var len = lengthBytesUTF8(jsText) + 1;
+		var ptr = _malloc(len);
+		stringToUTF8(jsText, ptr, len);
+		Module._fivek_receive_import_text(ptr);
+		_free(ptr);
+	},
   web_viewport_size: function(out_w, out_h) {
 		if (window.__fivekFullscreen) {
 			var s = fivek_viewport_client_size();

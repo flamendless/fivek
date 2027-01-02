@@ -43,14 +43,14 @@ request_app_shutdown :: proc() {
 			case .Goodbye:
 				web.should_quit = true
 				return
-			case:
+			case .Stats, .Achievements, .Credits, .Tutorial, .Playing, .Post_Game:
 				web.should_quit = true
 				return
 			}
 		}
 		web.should_quit = true
 	} else {
-		rl.CloseWindow()
+		app_should_quit = true
 	}
 }
 
@@ -72,7 +72,7 @@ web_start :: proc() {
 	log.info("loading gameplay assets")
 	assets.load_gameplay()
 
-	when config.IS_DEBUG {
+	when config.IS_DEBUG || config.QA_VISUAL {
 		apply_launch_state(web.game)
 	}
 
@@ -81,11 +81,17 @@ web_start :: proc() {
 
 web_update :: proc() -> bool {
 	update(web.game)
-	rl.PollInputEvents()
 	draw(web.game)
 	web.game.frame += 1
 	free_all(context.temp_allocator)
 	return !web.should_quit
+}
+
+web_receive_import_text :: proc(text: cstring) {
+	if web.game == nil || text == nil {
+		return
+	}
+	receive_import_text(web.game, string(text))
 }
 
 web_end :: proc() {

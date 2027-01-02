@@ -68,13 +68,32 @@ title_run_new_game :: proc(g: ^Game) {
 	start_run(g, false)
 }
 
+Settings_Tab :: enum {
+	General,
+	Keys,
+	Save,
+}
+
 Game_Title :: struct {
-	settings_open:  bool,
-	hovered_menu:      int,
-	hovered_social:    int,
-	hovered_settings:  int,
-	pattern:        ^pattern_bg.Screen_Pattern,
-	fx:             Game_Title_Fx,
+	settings_open:      bool,
+	settings_tab:       Settings_Tab,
+	key_remap_waiting:  Remap_Slot,
+	save_import_open:   bool,
+	import_buf:         [64 * 1024]u8,
+	import_buf_len:     int,
+	settings_notice:    cstring,
+	settings_notice_t:  f32,
+	confirm_new_game:   bool,
+	hovered_menu:       int,
+	hovered_social:     int,
+	hovered_settings:   int,
+	hovered_settings_tab: int,
+	hovered_key_row:    int,
+	hovered_save_action: int,
+	settings_scroll:    f32,
+	menu_scroll:        f32,
+	pattern:            ^pattern_bg.Screen_Pattern,
+	fx:                 Game_Title_Fx,
 }
 
 title_pattern_config :: proc() -> pattern_bg.Config {
@@ -159,7 +178,6 @@ title_text_outline_px :: proc(g: ^Game) -> f32 {
 	return f32(max(ui_px(g, 1), 1))
 }
 
-@(private = "file")
 title_draw_text_outlined :: proc(
 	font: rl.Font,
 	text: cstring,
@@ -184,8 +202,19 @@ title_draw_text_outlined :: proc(
 }
 
 title_draw_centered :: proc(g: ^Game, text: cstring, y: f32, size, spacing: f32, color: rl.Color) {
+	title_draw_centered_at(g, text, g.view.game_size.x * 0.5, y, size, spacing, color)
+}
+
+title_draw_centered_at :: proc(
+	g: ^Game,
+	text: cstring,
+	cx: f32,
+	y: f32,
+	size, spacing: f32,
+	color: rl.Color,
+) {
 	m := title_measure(g, text, size, spacing)
-	x := (g.view.game_size.x - m.x) * 0.5
+	x := cx - m.x * 0.5
 	rl.DrawTextEx(title_ui_font(g), text, {x, y}, size, spacing, color)
 }
 
@@ -232,14 +261,41 @@ title_draw_centered_default_outlined :: proc(
 	title_draw_text_outlined(font, text, {x, y}, size, spacing, title_text_outline_px(g), fill, outline)
 }
 
+title_headline_sholom_design :: proc(g: ^Game) -> f32 {
+	if title_menu_slot_count(g) >= 8 && settings_text_scale(g) >= 1.35 {
+		return 17
+	}
+	if settings_text_scale(g) >= 1.45 {
+		return 18
+	}
+	if settings_text_scale(g) >= 1.25 {
+		return 22
+	}
+	return 28
+}
+
+title_headline_suffix_design :: proc(g: ^Game) -> f32 {
+	if title_menu_slot_count(g) >= 8 && settings_text_scale(g) >= 1.35 {
+		return TITLE_HEADLINE_SUFFIX_FONT_DESIGN - 6
+	}
+	if settings_text_scale(g) >= 1.45 {
+		return TITLE_HEADLINE_SUFFIX_FONT_DESIGN - 5
+	}
+	if settings_text_scale(g) >= 1.25 {
+		return TITLE_HEADLINE_SUFFIX_FONT_DESIGN - 2
+	}
+	return TITLE_HEADLINE_SUFFIX_FONT_DESIGN
+}
+
 title_advance_headline_y :: proc(g: ^Game, start_y: f32) -> f32 {
-	headline_size := title_font_size(g, 28)
+	headline_size := title_font_size(g, title_headline_sholom_design(g))
 	headline_spacing := title_char_spacing(g, 1)
 	headline_gap := f32(ui_px(g, 4))
 	y := start_y
 	m := title_measure(g, TITLE_HEADLINE_SHOLOM, headline_size, headline_spacing)
 	y += m.y + headline_gap
-	m = title_measure_default(g, TITLE_HEADLINE_SUFFIX, TITLE_HEADLINE_SUFFIX_FONT_DESIGN)
+	suffix_design := title_headline_suffix_design(g)
+	m = title_measure_default(g, TITLE_HEADLINE_SUFFIX, i32(suffix_design))
 	y += m.y + headline_gap
 	return y
 }
@@ -252,14 +308,7 @@ title_text_bounds :: proc(g: ^Game, text: cstring, y: f32, size, spacing: f32) -
 }
 
 title_menu_button_bounds :: proc(g: ^Game, text: cstring, y: f32, size, spacing: f32) -> rl.Rectangle {
-	text_bounds := title_text_bounds(g, text, y, size, spacing)
-	min_w := f32(ui_px(g, 32))
-	min_h := f32(ui_px(g, 16))
-	w := max(text_bounds.width, min_w)
-	h := max(text_bounds.height, min_h)
-	cx := text_bounds.x + text_bounds.width * 0.5
-	cy := text_bounds.y + text_bounds.height * 0.5
-	return {cx - w * 0.5, cy - h * 0.5, w, h}
+	return title_menu_button_bounds_at(g, text, y, size, spacing, 0)
 }
 
 title_has_save :: proc(g: ^Game) -> bool {

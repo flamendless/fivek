@@ -9,7 +9,7 @@ import "../person"
 import "../player"
 
 update_playing :: proc(g: ^Game) {
-	if input.key_pressed(.P) && !g.dove.fly_ui_open && !g.dove.flying {
+	if game_key_pressed(g, g.user_settings.key_pause) && !g.dove.fly_ui_open && !g.dove.flying {
 		was_paused := g.run.paused
 		g.run.paused = !g.run.paused
 		if !was_paused && g.run.paused {
@@ -20,6 +20,9 @@ update_playing :: proc(g: ^Game) {
 	dt := rl.GetFrameTime()
 	when config.IS_AUTOTEST {
 		if g.autotest.autoplay {
+			if dt <= 0 || dt > 0.25 {
+				dt = 1.0 / 60.0
+			}
 			dt *= AUTOPLAY_SIM_SPEED
 		}
 	}
@@ -33,8 +36,9 @@ update_playing :: proc(g: ^Game) {
 	if g.run.paused {
 		mouse := ui_mouse_game_pos(g)
 		clicked := rl.IsMouseButtonPressed(.LEFT)
-		update_nav_button_hover(g, "Title", mouse)
-		if nav_back_pressed() || nav_button_clicked(g, "Title", mouse, clicked) {
+		title_bounds := pause_nav_button_bounds(g, "Title")
+		g.ui.nav_hovered = rl.CheckCollisionPointRec(mouse, title_bounds)
+		if nav_back_pressed() || (clicked && g.ui.nav_hovered) {
 			end_run_to_title(g)
 			return
 		}
@@ -97,9 +101,11 @@ update_playing :: proc(g: ^Game) {
 		interact_radius = g.defs.interact_radius + bonuses.interact_radius_add
 	}
 
-	fish_down := input.key_down(.F)
-	bread_down := input.key_down(.B)
-	e_down := input.key_down(.E)
+	input.bind_movement_keys(g.user_settings.key_left, g.user_settings.key_right)
+	unlock_web_audio_if_needed()
+	fish_down := game_key_down(g, g.user_settings.key_fish)
+	bread_down := game_key_down(g, g.user_settings.key_bread)
+	e_down := game_key_down(g, g.user_settings.key_interact)
 	if input.key_pressed(.T) {
 		if !try_toss_breadcrumb(g) {
 			try_open_dove_fly_map(g)
@@ -118,34 +124,64 @@ update_playing :: proc(g: ^Game) {
 		interact_radius,
 	)
 
-	if fish_down && !g.input.fish_was_down {
-		person.try_give_item(
-			g.scene.people,
-			g.scene.player.pos,
-			g.scene.player.size,
-			interact_radius,
-			.Fish,
-			&g.run.run_stats,
-		)
-	}
-	if bread_down && !g.input.bread_was_down {
-		person.try_give_item(
-			g.scene.people,
-			g.scene.player.pos,
-			g.scene.player.size,
-			interact_radius,
-			.Bread,
-			&g.run.run_stats,
-		)
+	hold_both :=
+		g.user_settings.serve_hold_both && (fish_down || bread_down || game_key_down(g, .SPACE))
+	if hold_both {
+		if fish_down || game_key_down(g, .SPACE) {
+			person.try_give_item(
+				g.scene.people,
+				g.scene.player.pos,
+				g.scene.player.size,
+				interact_radius,
+				.Fish,
+				&g.run.run_stats,
+			)
+		}
+		if bread_down || game_key_down(g, .SPACE) {
+			person.try_give_item(
+				g.scene.people,
+				g.scene.player.pos,
+				g.scene.player.size,
+				interact_radius,
+				.Bread,
+				&g.run.run_stats,
+			)
+		}
+	} else {
+		if game_serve_fish_pressed(g, g.input.fish_was_down, fish_down) {
+			if person.try_give_item(
+				g.scene.people,
+				g.scene.player.pos,
+				g.scene.player.size,
+				interact_radius,
+				.Fish,
+				&g.run.run_stats,
+			) >= 0 {
+				audio_play_serve(g)
+			}
+		}
+		if game_serve_bread_pressed(g, g.input.bread_was_down, bread_down) {
+			if person.try_give_item(
+				g.scene.people,
+				g.scene.player.pos,
+				g.scene.player.size,
+				interact_radius,
+				.Bread,
+				&g.run.run_stats,
+			) >= 0 {
+				audio_play_serve(g)
+			}
+		}
 	}
 	g.input.fish_was_down = fish_down
 	g.input.bread_was_down = bread_down
 	pickup_pressed :=
-		(e_down && !g.input.e_was_down) ||
+		game_interact_pressed(g, g.input.e_was_down, e_down) ||
 		input.key_pressed(.SPACE) ||
 		input.key_pressed(.ENTER)
 	if pickup_pressed {
 		if currency.try_pickup(&g.run.dropped_coins, pos, size, interact_radius, &g.run.coins) {
+			audio_play_coin(g)
 			achievements.try_unlock(&g.ach_state, &g.achievement_pending, .MothDothCorrupt)
 		} else if e_down && !g.input.e_was_down && try_open_dove_fly_map(g) {
 			g.input.e_was_down = e_down
@@ -185,7 +221,12 @@ update_playing :: proc(g: ^Game) {
 	}
 	dove_update_stations(g, dt)
 	maybe_persist_on_chunk_change(g)
-	if after >= g.run.person_count && g.run.person_count > 0 && person.sim_settled(g.scene.people) {
-		begin_post_game(g)
+	if after >= g.run.person_count && g.run.person_count > 0 {
+		postgame_ready :=
+			person.sim_settled(g.scene.people) ||
+			(config.IS_AUTOTEST && g.autotest.autoplay)
+		if postgame_ready {
+			begin_post_game(g)
+		}
 	}
 }

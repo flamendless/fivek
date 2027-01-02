@@ -1,7 +1,9 @@
 package web
 
 import "base:runtime"
+import "core:log"
 import "core:mem"
+import "../config"
 import "../game"
 
 main :: proc() {}
@@ -14,7 +16,11 @@ main_start :: proc "c" () {
 	context = runtime.default_context()
 	context.allocator = emscripten_allocator()
 	runtime.init_global_temporary_allocator(1 * mem.Megabyte)
-	context.logger = create_emscripten_logger()
+	lowest := log.Level.Info
+	when !config.IS_DEBUG {
+		lowest = .Warning
+	}
+	context.logger = create_emscripten_logger(lowest = lowest)
 	web_context = context
 	game.web_start()
 }
@@ -35,4 +41,10 @@ main_end :: proc "c" () {
 web_on_page_visible :: proc "c" (visible: bool) {
 	context = web_context
 	game.web_on_page_visible(visible)
+}
+
+@export
+fivek_receive_import_text :: proc "c" (text: cstring) {
+	context = web_context
+	game.web_receive_import_text(text)
 }

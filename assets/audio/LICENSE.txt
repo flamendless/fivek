@@ -1,0 +1,9 @@
+Audio in this folder was generated procedurally for Bread, Fish, Repeat 5000x
+using ffmpeg lavfi sine oscillators (no external samples).
+
+- serve.wav — short 660 Hz blip (fish/bread serve feedback)
+- coin.wav — 880 Hz pickup blip
+- recruit.wav — 440 Hz apostle recruit sting
+- music.ogg — low 220 Hz ambient loop (8 s loop, tiled in-game)
+
+You may reuse these files under CC0 / public domain terms.

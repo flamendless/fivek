@@ -5,7 +5,9 @@ import "core:math"
 import "core:math/rand"
 import rl "vendor:raylib"
 import "../assets"
+import "../config"
 import "../food"
+import "core:fmt"
 
 TITLE_FX_SPAWN_MIN :: 1.2
 TITLE_FX_SPAWN_MAX :: 2.1
@@ -238,6 +240,60 @@ title_fx_spawn_points :: proc(
 	return start, end
 }
 
+title_fx_headline_keepout :: proc(g: ^Game) -> rl.Rectangle {
+	margin := f32(ui_px(g, 20))
+	art := title_headline_art_rect(g)
+	return {art.x - margin, art.y - margin, art.width + margin * 2, art.height + margin * 2}
+}
+
+title_fx_path_blocked :: proc(g: ^Game, a, b: rl.Vector2) -> bool {
+	head := title_fx_headline_keepout(g)
+	ver := title_fx_version_keepout(g)
+	if title_fx_segment_hits_rect(a, b, head) {
+		return true
+	}
+	if ver.width > 0 && title_fx_segment_hits_rect(a, b, ver) {
+		return true
+	}
+	return false
+}
+
+title_fx_version_keepout :: proc(g: ^Game) -> rl.Rectangle {
+	when config.CAPTURE_MODE {
+		return {}
+	}
+	ver := fmt.ctprintf("build: v%s", g.defs.version)
+	ver_m := title_measure_default(g, ver, TITLE_VERSION_FONT_DESIGN)
+	ver_pad := f32(ui_px(g, 12))
+	ver_x := g.view.game_size.x - ver_m.x - ver_pad
+	ver_y := g.view.game_size.y - ver_m.y - ver_pad
+	margin := f32(ui_px(g, 56))
+	return {
+		ver_x - margin,
+		ver_y - margin,
+		ver_m.x + margin * 2,
+		ver_m.y + margin * 2,
+	}
+}
+
+title_fx_point_in_rect :: proc(p: rl.Vector2, r: rl.Rectangle) -> bool {
+	return p.x >= r.x && p.x <= r.x + r.width && p.y >= r.y && p.y <= r.y + r.height
+}
+
+title_fx_segment_hits_rect :: proc(a, b: rl.Vector2, r: rl.Rectangle) -> bool {
+	if title_fx_point_in_rect(a, r) || title_fx_point_in_rect(b, r) {
+		return true
+	}
+	for i in 1 ..= 8 {
+		t := f32(i) / 8.0
+		p := rl.Vector2{a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t}
+		if title_fx_point_in_rect(p, r) {
+			return true
+		}
+	}
+	return false
+}
+
 title_fx_spawn_one_fish :: proc(g: ^Game) -> bool {
 	fx := &g.title.fx
 	if !assets.gameplay_ready() {
@@ -254,6 +310,16 @@ title_fx_spawn_one_fish :: proc(g: ^Game) -> bool {
 	edges := [4]Title_Fx_Edge{.Left, .Right, .Top, .Bottom}
 	edge := edges[rand.int_max(len(edges))]
 	start, end := title_fx_spawn_points(g, edge)
+	for attempt in 0 ..< 16 {
+		if !title_fx_path_blocked(g, start, end) {
+			break
+		}
+		edge = edges[(int(edge) + attempt + 1) % len(edges)]
+		start, end = title_fx_spawn_points(g, edge)
+	}
+	if title_fx_path_blocked(g, start, end) {
+		return false
+	}
 	path_len := max(rl.Vector2Distance(start, end), 1.0)
 	icon := rand.int_max(assets.fish_grid().icon_count)
 	append(
@@ -433,6 +499,12 @@ title_fx_update :: proc(g: ^Game, dt: f32, frozen: bool) {
 		}
 		pos := title_fx_fish_pos(f)
 		fish_r := f.draw_size * 0.5
+		keep_head := title_fx_headline_keepout(g)
+		keep_ver := title_fx_version_keepout(g)
+		if title_fx_point_in_rect(pos, keep_head) || (keep_ver.width > 0 && title_fx_point_in_rect(pos, keep_ver)) {
+			title_fx_destroy_fish(g, i, "keepout")
+			continue
+		}
 
 		if rl.Vector2Distance(pos, mouse) <= fish_r + bread_r {
 			title_fx_randomize_bread(g, "catch")
@@ -470,6 +542,12 @@ title_fx_update :: proc(g: ^Game, dt: f32, frozen: bool) {
 }
 
 draw_menu_ambient_fx :: proc(g: ^Game) {
+	if g.mode == .Disclaimer || g.mode == .Credits || g.mode == .Tutorial || g.mode == .Achievements {
+		return
+	}
+	if g.title.settings_open || g.title.confirm_new_game {
+		return
+	}
 	title_fx_draw_fish(g)
 	title_fx_draw_birds(g)
 }
@@ -508,6 +586,12 @@ title_fx_draw_fish :: proc(g: ^Game) {
 }
 
 bread_pointer_suppressed :: proc(g: ^Game) -> bool {
+	if g.mode == .Goodbye || g.mode == .Splash || g.mode == .Disclaimer {
+		return true
+	}
+	if g.title.settings_open || g.title.confirm_new_game {
+		return true
+	}
 	return (g.mode == .Playing && g.run.paused) || g.mode == .Tutorial
 }
 

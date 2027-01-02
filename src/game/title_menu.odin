@@ -1,15 +1,29 @@
 package game
 
 import rl "vendor:raylib"
+import "../config"
 import "../social"
 
 update_title :: proc(g: ^Game) {
 	if g.title.settings_open {
+		dt := rl.GetFrameTime()
+		tick_settings_notice(g, dt)
+		tick_settings_scroll(g)
+		if update_key_remap_listen(g) {
+			return
+		}
 		mouse := ui_mouse_game_pos(g)
 		clicked := rl.IsMouseButtonPressed(.LEFT)
 		update_nav_button_hover(g, "Back", mouse)
-		if nav_back_pressed() || nav_button_clicked(g, "Back", mouse, clicked) {
+		if g.title.save_import_open {
+			update_save_import_overlay(g, mouse, clicked)
+			return
+		}
+		if g.title.key_remap_waiting == .None &&
+		   (nav_back_pressed() || nav_button_clicked(g, "Back", mouse, clicked)) {
 			g.title.settings_open = false
+			g.title.confirm_new_game = false
+			g.title.settings_tab = .General
 			return
 		}
 		if update_title_settings(g, mouse, clicked) {
@@ -18,6 +32,24 @@ update_title :: proc(g: ^Game) {
 		return
 	}
 
+	if g.title.confirm_new_game {
+		unlock_web_audio_if_needed()
+		if nav_back_pressed() {
+			g.title.confirm_new_game = false
+			return
+		}
+		mouse := ui_mouse_game_pos(g)
+		clicked := rl.IsMouseButtonPressed(.LEFT)
+		slot := title_menu_slot_item_index(g, .New_Game)
+		bounds := title_confirm_new_game_bounds(g)
+		g.title.hovered_menu = slot
+		if rl.CheckCollisionPointRec(mouse, bounds) && (clicked || rl.IsKeyPressed(.ENTER)) {
+			title_menu_action(g, .New_Game)
+		}
+		return
+	}
+
+	unlock_web_audio_if_needed()
 	mouse := ui_mouse_game_pos(g)
 	clicked := rl.IsMouseButtonPressed(.LEFT)
 	g.title.hovered_menu = -1
@@ -27,23 +59,17 @@ update_title :: proc(g: ^Game) {
 		return
 	}
 
-	menu_size := title_font_size(g, 20)
-	menu_spacing := title_char_spacing(g, 1)
-	menu_step := f32(ui_px(g, 28))
-	_, menu_y := title_menu_layout(g, menu_size, menu_spacing, menu_step)
+	menu_size, menu_spacing := title_menu_metrics(g)
 
 	for slot in 0 ..< title_menu_slot_count(g) {
-		item := title_menu_slot_item(g, slot)
-		label := title_menu_label(item, g)
-		bounds := title_menu_button_bounds(g, label, menu_y, menu_size, menu_spacing)
+		bounds := title_menu_slot_bounds(g, slot, menu_size, menu_spacing)
 		if rl.CheckCollisionPointRec(mouse, bounds) {
 			g.title.hovered_menu = slot
 			if clicked {
-				title_menu_action(g, item)
+				title_menu_action(g, title_menu_slot_item(g, slot))
 				return
 			}
 		}
-		menu_y += menu_step
 	}
 
 	if rl.IsKeyPressed(.ENTER) {
@@ -56,6 +82,11 @@ title_menu_action :: proc(g: ^Game, item: Title_Menu) {
 	case .Primary:
 		title_run_primary(g)
 	case .New_Game:
+		if title_has_save(g) && !g.title.confirm_new_game {
+			g.title.confirm_new_game = true
+			return
+		}
+		g.title.confirm_new_game = false
 		title_run_new_game(g)
 	case .Tutorial:
 		enter_tutorial(g, false)
@@ -65,6 +96,7 @@ title_menu_action :: proc(g: ^Game, item: Title_Menu) {
 		enter_achievements(g)
 	case .Settings:
 		g.title.settings_open = true
+		g.title.settings_scroll = 0
 	case .Credits:
 		enter_credits(g, false)
 	case .Exit:
@@ -89,22 +121,12 @@ title_menu_label :: proc(item: Title_Menu, g: ^Game) -> cstring {
 	case .Credits:
 		return "Credits"
 	case .Exit:
+		when config.CAPTURE_MODE {
+			return "Thanks for playing"
+		}
 		return "Exit"
 	}
 	return ""
 }
 
-title_menu_layout :: proc(
-	g: ^Game,
-	menu_size, menu_spacing, menu_step: f32,
-) -> (
-	headline_bottom: f32,
-	menu_y: f32,
-) {
-	top := f32(ui_px(g, 32))
-	y := title_advance_headline_y(g, top)
-	headline_bottom = y
-	menu_y = y + f32(ui_px(g, 20))
-	return headline_bottom, menu_y
-}
 

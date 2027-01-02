@@ -199,6 +199,22 @@ draw_person_row :: proc(p: ^People, i: int) {
 			walk_t = 0
 		}
 		character.draw_crowd(pr, row.traits.appearance, motion, row.transform.dir, idle_t, walk_t)
+		if needs_food(p, i) {
+			outline_col := rl.Color{80, 220, 120, 220}
+			if row.behavior.sleep_remaining > 0 {
+				outline_col = rl.Color{120, 180, 255, 200}
+			} else if row.food.has_fish != row.food.has_bread {
+				outline_col = rl.Color{255, 200, 80, 220}
+			}
+			pad: f32 = 2
+			marker := rl.Rectangle{
+				pr.x - pad,
+				pr.y - pad,
+				pr.width + pad * 2,
+				pr.height + pad * 2,
+			}
+			rl.DrawRectangleLinesEx(marker, 1, outline_col)
+		}
 		return
 	}
 	if row.identity.role == .Apostle && assets.apostles_ready() {
@@ -240,5 +256,8 @@ draw_people :: proc(p: ^People, view: rl.Rectangle) {
 }
 
 draw_person_outline :: proc(p: ^People, i: int, color: rl.Color) {
+	if p == nil || i < 0 || i >= len(p.rows) {
+		return
+	}
 	draw_rect_outline(person_rect_at(p, i), color)
 }

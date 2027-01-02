@@ -9,8 +9,11 @@ import "../theme"
 
 apostle_req_row_width :: proc(kind: Stat_Kind, avail: u32, req: u32, font: i32) -> f32 {
 	symbol_w := stat_symbol_width(kind, font)
+	kind_label := stat_kind_short(kind)
+	label_w := f32(rl.MeasureText(kind_label, font))
 	nums := stat_req_numbers(kind, avail, req)
-	return symbol_w + REQ_NUM_GAP + f32(rl.MeasureText(nums, font))
+	num_w := f32(rl.MeasureText(nums, font))
+	return symbol_w + 10 + label_w + REQ_NUM_GAP + num_w
 }
 
 measure_apostle_requirement_bubble :: proc(
@@ -96,10 +99,16 @@ draw_apostle_requirement_bubble :: proc(
 		avail := stat_value(available, r.kind)
 		symbol_w := stat_symbol_width(r.kind, font)
 		draw_stat_symbol(r.kind, content_x, ty, req_row_h, font, theme.TEXT_INK)
+		kind_label := stat_kind_short(r.kind)
+		label_w := f32(rl.MeasureText(kind_label, font))
+		kind_w := stat_symbol_width(r.kind, font)
+		label_x := content_x + kind_w + 8
+		rl.DrawText(kind_label, i32(label_x), i32(ty + req_row_h) - font, font, theme.TEXT_INK)
 		nums := stat_req_numbers(r.kind, avail, r.amount)
 		num_col := stat_req_met(avail, r.amount) ? theme.REQ_MET : theme.REQ_SHORT
 		num_ty := i32(ty + req_row_h) - font
-		rl.DrawText(nums, i32(content_x + symbol_w + REQ_NUM_GAP), num_ty, font, num_col)
+		num_x := label_x + label_w + REQ_NUM_GAP
+		rl.DrawText(nums, i32(num_x), num_ty, font, num_col)
 		ty += req_row_h + line_gap
 	}
 }

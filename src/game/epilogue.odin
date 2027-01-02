@@ -56,6 +56,11 @@ epilogue_enter :: proc(g: ^Game, restore: bool) {
 		)
 		player.sync_bounds(g.scene.player)
 		person.epilogue_face_player(g.scene.people, g.scene.player.pos.x + g.scene.player.size.x * 0.5)
+		when config.IS_AUTOTEST && !config.AUTOTEST_SKIP_EPILOGUE {
+			if g.autotest.autoplay && !restore {
+				autotest_skip_epilogue_roam(g)
+			}
+		}
 	} else {
 		if len(g.epilogue.celebrated) == 0 {
 			bit_len := person.celebrated_bit_bytes(g.run.person_count)
@@ -110,7 +115,14 @@ update_post_game :: proc(g: ^Game) {
 	dt := rl.GetFrameTime()
 	when config.IS_AUTOTEST {
 		if g.autotest.autoplay {
-			dt *= AUTOPLAY_SIM_SPEED
+			if dt <= 0 || dt > 0.25 {
+				dt = 1.0 / 60.0
+			}
+			speed: f32 = AUTOPLAY_SIM_SPEED
+			when !config.AUTOTEST_SKIP_EPILOGUE {
+				speed = 64.0
+			}
+			dt *= speed
 		}
 	}
 	if !web_page_hidden() {
@@ -197,6 +209,17 @@ update_post_game_roam :: proc(g: ^Game, dt: f32) {
 		&g.epilogue.apostles,
 		pr,
 	)
+}
+
+when config.IS_AUTOTEST && !config.AUTOTEST_SKIP_EPILOGUE {
+	autotest_skip_epilogue_roam :: proc(g: ^Game) {
+		pl := g.scene.player
+		if pl != nil {
+			pl.pos.x = EPILOGUE_FINALE_TRIGGER_X + 24
+			player.sync_bounds(pl)
+		}
+		begin_post_game_finale_walk(g)
+	}
 }
 
 begin_post_game_finale_walk :: proc(g: ^Game) {
