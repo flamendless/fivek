@@ -7,6 +7,7 @@ import ui_assets "../ui"
 import "../theme"
 
 UI_ICON_TEXT_GAP: f32 : 4
+UI_ICON_TEXT_GAP_WIDE: f32 : 12
 NAV_BUTTON_MARGIN_DESIGN :: 16
 NAV_BUTTON_PAD_X_DESIGN :: 8
 NAV_BUTTON_PAD_Y_DESIGN :: 4
@@ -18,6 +19,14 @@ Game_UI :: struct {
 
 nav_back_pressed :: proc() -> bool {
 	return rl.IsKeyPressed(.ESCAPE) || rl.IsKeyPressed(.BACKSPACE)
+}
+
+pause_nav_button_bounds :: proc(g: ^Game, label: cstring) -> rl.Rectangle {
+	bounds := nav_button_bounds(g, label)
+	margin := f32(ui_px(g, NAV_BUTTON_MARGIN_DESIGN))
+	bounds.x = g.view.game_size.x - bounds.width - margin
+	bounds.y = g.view.game_size.y - bounds.height - margin
+	return bounds
 }
 
 nav_button_bounds :: proc(g: ^Game, label: cstring) -> rl.Rectangle {
@@ -79,12 +88,13 @@ draw_icon_fn_text_row :: proc(
 	icon: UI_Row_Icon,
 	text: cstring,
 	color: rl.Color,
+	text_gap: f32 = UI_ICON_TEXT_GAP,
 ) {
 	layout_w := row_icon_layout_width(icon, icon_size)
 	icon_half := layout_w * 0.5
 	cy := f32(y) + f32(font) * 0.5
 	draw_row_icon(icon, {f32(x) + icon_half, cy}, icon_size)
-	text_x := i32(f32(x) + layout_w + UI_ICON_TEXT_GAP)
+	text_x := i32(f32(x) + layout_w + text_gap)
 	rl.DrawText(text, text_x, y, font, color)
 }
 
@@ -97,15 +107,26 @@ draw_centered_icon_text_row :: proc(
 	color: rl.Color,
 	icon_size: f32,
 ) {
+	gap := UI_ICON_TEXT_GAP_WIDE
 	layout_w := row_icon_layout_width(icon, icon_size)
 	text_w := rl.MeasureText(text, font)
-	row_w := layout_w + UI_ICON_TEXT_GAP + f32(text_w)
+	row_w := layout_w + gap + f32(text_w)
 	x := i32((g.view.game_size.x - row_w) * 0.5)
 	icon_half := layout_w * 0.5
 	cy := f32(y) + f32(font) * 0.5
 	draw_row_icon(icon, {f32(x) + icon_half, cy}, icon_size)
-	text_x := i32(f32(x) + layout_w + UI_ICON_TEXT_GAP)
-	rl.DrawText(text, text_x, y, font, color)
+	text_x := i32(f32(x) + layout_w + gap)
+	def := rl.GetFontDefault()
+	title_draw_text_outlined(
+		def,
+		text,
+		{f32(text_x), f32(y)},
+		f32(font),
+		0,
+		1,
+		rl.WHITE,
+		rl.BLACK,
+	)
 }
 
 ui_px :: proc(g: ^Game, design: f32) -> i32 {
@@ -141,19 +162,19 @@ draw_centered_gameplay_controls :: proc(
 	interact := fmt.ctprintf("%s  Recruit apostle / fly", keyboard_key_display(g.user_settings.key_interact))
 	pause := fmt.ctprintf("%s  Pause", keyboard_key_display(g.user_settings.key_pause))
 	row_y := y
-	draw_centered_icon_text_row(g, row_y, font, .Sandals, walk, rl.LIGHTGRAY, icon_size)
+	draw_centered_icon_text_row(g, row_y, font, .Sandals, walk, rl.WHITE, icon_size)
 	row_y += line_step
-	draw_centered_icon_text_row(g, row_y, font, .Sandals, "Shift  Run", rl.LIGHTGRAY, icon_size)
+	draw_centered_icon_text_row(g, row_y, font, .Sandals, "Shift  Run", rl.WHITE, icon_size)
 	row_y += line_step
-	draw_centered_icon_text_row(g, row_y, font, .Fish, fish, rl.LIGHTGRAY, icon_size)
+	draw_centered_icon_text_row(g, row_y, font, .Fish, fish, rl.WHITE, icon_size)
 	row_y += line_step
-	draw_centered_icon_text_row(g, row_y, font, .Bread, bread, rl.LIGHTGRAY, icon_size)
+	draw_centered_icon_text_row(g, row_y, font, .Bread, bread, rl.WHITE, icon_size)
 	row_y += line_step
-	draw_centered_icon_text_row(g, row_y, font, .Bread, "T  Toss bread (doves)", rl.LIGHTGRAY, icon_size)
+	draw_centered_icon_text_row(g, row_y, font, .Bread, "T  Toss bread (doves)", rl.WHITE, icon_size)
 	row_y += line_step
-	draw_centered_icon_text_row(g, row_y, font, .People, interact, rl.LIGHTGRAY, icon_size)
+	draw_centered_icon_text_row(g, row_y, font, .People, interact, rl.WHITE, icon_size)
 	row_y += line_step
-	draw_centered_icon_text_row(g, row_y, font, .Sandals, pause, rl.LIGHTGRAY, icon_size)
+	draw_centered_icon_text_row(g, row_y, font, .Sandals, pause, rl.WHITE, icon_size)
 	return row_y + line_step
 }
 

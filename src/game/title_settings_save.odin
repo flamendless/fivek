@@ -131,7 +131,7 @@ draw_save_import_overlay :: proc(g: ^Game) {
 	title_draw_centered(
 		g,
 		"Import save text",
-		g.view.game_size.y*0.5 - f32(ui_px(g, 80)),
+		f32(ui_px(g, 108)),
 		title_font_size(g, 22),
 		title_char_spacing(g, 1),
 		rl.WHITE,
@@ -196,7 +196,7 @@ draw_title_settings_save :: proc(g: ^Game) {
 	when ODIN_OS == .JS {
 		hint = "Export downloads fivek_save_export.b64 and copies to clipboard"
 	} else {
-		hint = "Export writes save file; drop import text as fivek_import.txt"
+		hint = "Export writes save file; drop import text as fivek_import.b64"
 	}
 	hy := settings_save_action_y(g, 3)
 	rl.DrawText(hint, ui_px(g, 20), i32(hy), font, rl.LIGHTGRAY)

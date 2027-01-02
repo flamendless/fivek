@@ -8,6 +8,7 @@ update_title :: proc(g: ^Game) {
 	if g.title.settings_open {
 		dt := rl.GetFrameTime()
 		tick_settings_notice(g, dt)
+		tick_settings_scroll(g)
 		if update_key_remap_listen(g) {
 			return
 		}
@@ -40,8 +41,7 @@ update_title :: proc(g: ^Game) {
 		clicked := rl.IsMouseButtonPressed(.LEFT)
 		menu_size := title_font_size(g, 20)
 		menu_spacing := title_char_spacing(g, 1)
-		menu_step := f32(ui_px(g, 28)) * settings_text_scale(g)
-		_, menu_y := title_menu_layout(g, menu_size, menu_spacing, menu_step)
+		menu_y, menu_step := title_menu_layout(g, menu_size, menu_spacing)
 		for slot in 0 ..< title_menu_slot_count(g) {
 			item := title_menu_slot_item(g, slot)
 			if item != .New_Game {
@@ -70,8 +70,7 @@ update_title :: proc(g: ^Game) {
 
 	menu_size := title_font_size(g, 20)
 	menu_spacing := title_char_spacing(g, 1)
-	menu_step := f32(ui_px(g, 28)) * settings_text_scale(g)
-	_, menu_y := title_menu_layout(g, menu_size, menu_spacing, menu_step)
+	menu_y, menu_step := title_menu_layout(g, menu_size, menu_spacing)
 
 	for slot in 0 ..< title_menu_slot_count(g) {
 		item := title_menu_slot_item(g, slot)
@@ -111,6 +110,7 @@ title_menu_action :: proc(g: ^Game, item: Title_Menu) {
 		enter_achievements(g)
 	case .Settings:
 		g.title.settings_open = true
+		g.title.settings_scroll = 0
 	case .Credits:
 		enter_credits(g, false)
 	case .Exit:
@@ -135,7 +135,7 @@ title_menu_label :: proc(item: Title_Menu, g: ^Game) -> cstring {
 	case .Credits:
 		return "Credits"
 	case .Exit:
-		when ODIN_OS == .JS || config.CAPTURE_MODE {
+		when config.CAPTURE_MODE {
 			return "Thanks for playing"
 		}
 		return "Exit"
@@ -145,20 +145,34 @@ title_menu_label :: proc(item: Title_Menu, g: ^Game) -> cstring {
 
 title_menu_layout :: proc(
 	g: ^Game,
-	menu_size, menu_spacing, menu_step: f32,
+	menu_size, menu_spacing: f32,
 ) -> (
-	headline_bottom: f32,
 	menu_y: f32,
+	menu_step: f32,
 ) {
 	top := f32(ui_px(g, 32))
-	y := title_advance_headline_y(g, top)
-	headline_bottom = y
-	menu_pad := f32(ui_px(g, 20))
-	scale := settings_text_scale(g)
-	if scale > 1.0 {
-		menu_pad += f32(ui_px(g, 8)) * (scale - 1.0)
+	headline_bottom := title_advance_headline_y(g, top)
+	n := title_menu_slot_count(g)
+	bottom_reserve := f32(ui_px(g, 52))
+	available := g.view.game_size.y - headline_bottom - bottom_reserve
+	if available < f32(ui_px(g, 96)) {
+		available = f32(ui_px(g, 96))
 	}
-	menu_y = y + menu_pad
-	return headline_bottom, menu_y
+	menu_pad := f32(ui_px(g, 16))
+	scale := settings_text_scale(g)
+	step := f32(ui_px(g, 28)) * scale
+	sample_h := title_measure(g, "Achievements", menu_size, menu_spacing).y + f32(ui_px(g, 14))
+	step = max(step, sample_h)
+	gap := f32(ui_px(g, 4))
+	total := f32(n) * step + f32(max(n - 1, 0)) * gap
+	if n > 0 && total > available {
+		step = max(f32(ui_px(g, 20)), (available-f32(max(n-1,0))*gap)/f32(n))
+		total = f32(n)*step + f32(max(n-1,0))*gap
+	}
+	menu_y = headline_bottom + menu_pad
+	if menu_y+total > g.view.game_size.y-bottom_reserve {
+		menu_y = max(headline_bottom+f32(ui_px(g, 4)), g.view.game_size.y-bottom_reserve-total)
+	}
+	return menu_y, step
 }
 

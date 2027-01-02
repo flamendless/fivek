@@ -340,6 +340,16 @@ addToLibrary({
 			el.click();
 		}
 	},
+  fivek_import_save_text: function(jsText) {
+		if (!jsText || !Module._fivek_receive_import_text) {
+			return;
+		}
+		var len = lengthBytesUTF8(jsText) + 1;
+		var ptr = _malloc(len);
+		stringToUTF8(jsText, ptr, len);
+		Module._fivek_receive_import_text(ptr);
+		_free(ptr);
+	},
   web_viewport_size: function(out_w, out_h) {
 		if (window.__fivekFullscreen) {
 			var s = fivek_viewport_client_size();

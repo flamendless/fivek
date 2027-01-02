@@ -84,19 +84,25 @@
 				e.main_start();
 				document.getElementById("canvas").focus();
 
+				function deliverImportText(text) {
+					if (!text || !e.fivek_receive_import_text) {
+						return;
+					}
+					var ptr = allocateUTF8(text);
+					e.fivek_receive_import_text(ptr);
+					_free(ptr);
+				}
+				Module.fivek_import_save_text = deliverImportText;
+
 				document.addEventListener("paste", function (ev) {
-					if (!e.fivek_receive_import_text || !ev.clipboardData) {
+					if (!ev.clipboardData) {
 						return;
 					}
 					var text = ev.clipboardData.getData("text/plain") || "";
 					if (!text) {
 						return;
 					}
-					var len = lengthBytesUTF8(text) + 1;
-					var ptr = Module._malloc(len);
-					stringToUTF8(text, ptr, len);
-					e.fivek_receive_import_text(ptr);
-					Module._free(ptr);
+					deliverImportText(text);
 					ev.preventDefault();
 				});
 
@@ -104,7 +110,7 @@
 				if (importInput) {
 					importInput.addEventListener("change", function (ev) {
 						var file = ev.target && ev.target.files && ev.target.files[0];
-						if (!file || !e.fivek_receive_import_text) {
+						if (!file) {
 							return;
 						}
 						var reader = new FileReader();
@@ -113,11 +119,7 @@
 							if (!text) {
 								return;
 							}
-							var len = lengthBytesUTF8(text) + 1;
-							var ptr = Module._malloc(len);
-							stringToUTF8(text, ptr, len);
-							e.fivek_receive_import_text(ptr);
-							Module._free(ptr);
+							deliverImportText(text);
 						};
 						reader.readAsText(file);
 					});

@@ -29,9 +29,56 @@ settings_tab_label :: proc(tab: int) -> cstring {
 	return "General"
 }
 
-settings_content_top :: proc(g: ^Game) -> f32 {
+settings_content_top_base :: proc(g: ^Game) -> f32 {
 	_, tabs_y := settings_header_layout(g)
 	return tabs_y + f32(ui_px(g, 44))
+}
+
+settings_content_top :: proc(g: ^Game) -> f32 {
+	return settings_content_top_base(g) - g.title.settings_scroll
+}
+
+settings_tab_content_bottom :: proc(g: ^Game) -> f32 {
+	saved_scroll := g.title.settings_scroll
+	g.title.settings_scroll = 0
+	defer g.title.settings_scroll = saved_scroll
+
+	switch g.title.settings_tab {
+	case .General:
+		credits := title_settings_credits_bounds(g)
+		return credits.y + credits.height
+	case .Keys:
+		row_step := settings_keys_row_step(g)
+		reset_y := settings_key_row_y(g, KEY_ROW_COUNT) + settings_keys_row_step(g) * 1.25
+		bounds := title_menu_button_bounds(
+			g,
+			"Reset to defaults",
+			reset_y,
+			f32(title_font_size(g, 18)),
+			title_char_spacing(g, 1),
+		)
+		return bounds.y + bounds.height
+	case .Save:
+		return settings_save_action_y(g, 3) + f32(ui_px(g, 40))
+	}
+	return settings_content_top_base(g)
+}
+
+settings_max_scroll :: proc(g: ^Game) -> f32 {
+	top := settings_content_top_base(g)
+	bottom := settings_tab_content_bottom(g)
+	nav_reserve := f32(ui_px(g, 56))
+	viewport := g.view.game_size.y - top - nav_reserve
+	return max(0, bottom-top-viewport)
+}
+
+tick_settings_scroll :: proc(g: ^Game) {
+	wheel := rl.GetMouseWheelMove()
+	if wheel == 0 {
+		return
+	}
+	g.title.settings_scroll -= wheel * f32(ui_px(g, 24))
+	g.title.settings_scroll = clamp(g.title.settings_scroll, 0, settings_max_scroll(g))
 }
 
 @(private = "file")
@@ -144,7 +191,7 @@ settings_slider_row_y :: proc(g: ^Game, slider: int) -> f32 {
 }
 
 title_settings_credits_bounds :: proc(g: ^Game) -> rl.Rectangle {
-	y := settings_slider_row_y(g, SETTINGS_SLIDER_COUNT) + f32(ui_px(g, 28))
+	y := settings_slider_row_y(g, SETTINGS_SLIDER_COUNT - 1) + f32(ui_px(g, 52))
 	return title_menu_button_bounds(
 		g,
 		SETTINGS_CREDITS_LABEL,
@@ -254,16 +301,8 @@ draw_settings_notice :: proc(g: ^Game) {
 	if g.title.settings_notice == "" {
 		return
 	}
-	font := ui_font(g, 14)
-	y := g.view.game_size.y - f32(ui_px(g, 48))
-	title_draw_centered(
-		g,
-		g.title.settings_notice,
-		y,
-		f32(font),
-		title_char_spacing(g, 1),
-		rl.YELLOW,
-	)
+	y := settings_content_top_base(g) - f32(ui_px(g, 4))
+	title_draw_centered_default(g, g.title.settings_notice, y, 13, rl.YELLOW)
 }
 
 @(private = "file")

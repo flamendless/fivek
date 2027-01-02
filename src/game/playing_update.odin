@@ -36,8 +36,9 @@ update_playing :: proc(g: ^Game) {
 	if g.run.paused {
 		mouse := ui_mouse_game_pos(g)
 		clicked := rl.IsMouseButtonPressed(.LEFT)
-		update_nav_button_hover(g, "Title", mouse)
-		if nav_back_pressed() || nav_button_clicked(g, "Title", mouse, clicked) {
+		title_bounds := pause_nav_button_bounds(g, "Title")
+		g.ui.nav_hovered = rl.CheckCollisionPointRec(mouse, title_bounds)
+		if nav_back_pressed() || (clicked && g.ui.nav_hovered) {
 			end_run_to_title(g)
 			return
 		}

@@ -13,7 +13,6 @@ settings_key_row_y :: proc(g: ^Game, row: int) -> f32 {
 	return base + f32(row) * row_step
 }
 
-@(private = "file")
 settings_keys_row_step :: proc(g: ^Game) -> f32 {
 	font := ui_font(g, 14)
 	gap := f32(ui_px(g, 8))

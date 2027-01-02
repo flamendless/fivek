@@ -77,11 +77,15 @@ capture_itch() {
 		"${OUT_GAME}"
 	fi
 	if [[ -f docs/itch/screenshots/01-title.png ]]; then
+		local cover_src="docs/itch/screenshots/03-playing.png"
+		if [[ ! -f "${cover_src}" ]]; then
+			cover_src="docs/itch/screenshots/01-title.png"
+		fi
 		if command -v ffmpeg >/dev/null 2>&1; then
-			ffmpeg -y -loglevel error -i docs/itch/screenshots/01-title.png \
+			ffmpeg -y -loglevel error -i "${cover_src}" \
 				-vf "scale=630:500:force_original_aspect_ratio=increase,crop=630:500" docs/itch/cover.png
 		else
-			cp -f docs/itch/screenshots/01-title.png docs/itch/cover.png
+			cp -f "${cover_src}" docs/itch/cover.png
 		fi
 	fi
 	if command -v ffmpeg >/dev/null 2>&1; then
@@ -225,6 +229,9 @@ build_wasm() {
 		--js-library "${FIVEK_STORAGE_JS}" \
 		-sUSE_GLFW=3 \
 		-sASYNCIFY \
+		-sEXPORTED_FUNCTIONS=['_malloc','_free','_main_start','_main_update','_main_end','_web_on_page_visible','_fivek_receive_import_text'] \
+		-sEXPORTED_RUNTIME_METHODS=['UTF8ToString','lengthBytesUTF8','allocateUTF8'] \
+		-sDEFAULT_LIBRARY_FUNCS_TO_INCLUDE=['fivek_import_save_text'] \
 		-sWARN_ON_UNDEFINED_SYMBOLS=0 \
 		--preload-file "${ROOT}/assets@assets" \
 		--shell-file "${INDEX_SHELL}" \

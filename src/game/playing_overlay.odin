@@ -3,6 +3,7 @@ package game
 import "core:fmt"
 import rl "vendor:raylib"
 import "../config"
+import "../assets"
 import ui_assets "../ui"
 import "../person"
 import "../player"
@@ -76,7 +77,17 @@ draw_pause_overlay :: proc(g: ^Game) {
 	when config.IS_DEBUG {
 		draw_pause_debug_player_stats(g)
 	}
-	draw_nav_button(g, "Title")
+	pause_title_bounds := pause_nav_button_bounds(g, "Title")
+	font_nav := ui_font(g, NAV_BUTTON_FONT_DESIGN)
+	btn: assets.Cozy_Button = .Normal
+	if g.ui.nav_hovered {
+		btn = rl.IsMouseButtonDown(.LEFT) ? .Pressed : .Hover
+	}
+	ui_assets.draw_wood_button(btn, pause_title_bounds)
+	tw := rl.MeasureText("Title", font_nav)
+	tx := i32(pause_title_bounds.x + (pause_title_bounds.width - f32(tw)) * 0.5)
+	ty := i32(pause_title_bounds.y + (pause_title_bounds.height - f32(font_nav)) * 0.5)
+	rl.DrawText("Title", tx, ty, font_nav, theme.TEXT_INK)
 	hint: cstring = "Saved - P to resume"
 	font := ui_font(g, 10)
 	hw := rl.MeasureText(hint, font)
@@ -88,9 +99,19 @@ draw_pause_overlay :: proc(g: ^Game) {
 
 @(private = "file")
 playing_hud_row_width :: proc(font: i32, icon_size: f32, icon: UI_Row_Icon, text: cstring) -> f32 {
+	return playing_hud_row_width_gap(font, icon_size, icon, text, UI_ICON_TEXT_GAP)
+}
+
+playing_hud_row_width_gap :: proc(
+	font: i32,
+	icon_size: f32,
+	icon: UI_Row_Icon,
+	text: cstring,
+	gap: f32,
+) -> f32 {
 	layout_w := row_icon_layout_width(icon, icon_size)
 	tw := rl.MeasureText(text, font)
-	return layout_w + UI_ICON_TEXT_GAP + f32(tw)
+	return layout_w + gap + f32(tw)
 }
 
 @(private = "file")
@@ -139,7 +160,7 @@ draw_playing_overlay :: proc(g: ^Game) {
 	bread_label := fmt.ctprintf("%d", available.bread_given)
 	coin_label := fmt.ctprintf("%d", g.run.coins)
 	inner_w: f32 = 0
-	inner_w = max(inner_w, playing_hud_row_width(stat_font, icon_size, .People, served_label))
+	inner_w = max(inner_w, playing_hud_row_width_gap(stat_font, icon_size, .People, served_label, UI_ICON_TEXT_GAP_WIDE))
 	inner_w = max(inner_w, playing_hud_row_width(stat_font, icon_size, .Fish, fish_label))
 	inner_w = max(inner_w, playing_hud_row_width(stat_font, icon_size, .Bread, bread_label))
 	inner_w = max(inner_w, playing_hud_row_width(stat_font, icon_size, .Coin, coin_label))
@@ -163,6 +184,7 @@ draw_playing_overlay :: proc(g: ^Game) {
 			.People,
 			fmt.ctprintf("%d / %d", served, goal_pop),
 			theme.TEXT_INK,
+			UI_ICON_TEXT_GAP_WIDE,
 		)
 		y += stat_line_step
 		draw_icon_fn_text_row(

@@ -21,7 +21,6 @@ draw_title :: proc(g: ^Game) {
 	headline_spacing := title_char_spacing(g, 1)
 	menu_size := title_font_size(g, 20)
 	menu_spacing := title_char_spacing(g, 1)
-	menu_step := f32(ui_px(g, 28)) * settings_text_scale(g)
 
 	rl.BeginMode2D(g.cameras.ui_camera)
 
@@ -53,7 +52,7 @@ draw_title :: proc(g: ^Game) {
 	m = title_measure_default(g, TITLE_HEADLINE_SUFFIX, TITLE_HEADLINE_SUFFIX_FONT_DESIGN)
 	y += m.y + headline_gap
 
-	_, menu_y := title_menu_layout(g, menu_size, menu_spacing, menu_step)
+	menu_y, menu_step := title_menu_layout(g, menu_size, menu_spacing)
 	for slot in 0 ..< title_menu_slot_count(g) {
 		item := title_menu_slot_item(g, slot)
 		if g.title.confirm_new_game && item != .New_Game {

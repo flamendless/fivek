@@ -65,30 +65,6 @@ remap_slot_for_key :: proc(s: User_Settings, key: rl.KeyboardKey) -> Remap_Slot 
 	return .None
 }
 
-keyboard_key_display :: proc(key: rl.KeyboardKey) -> cstring {
-	name := rl.GetKeyName(key)
-	if name != "" {
-		return name
-	}
-	#partial switch key {
-	case .SPACE:
-		return "Space"
-	case .ENTER:
-		return "Enter"
-	case .ESCAPE:
-		return "Esc"
-	case .LEFT_SHIFT, .RIGHT_SHIFT:
-		return "Shift"
-	case .LEFT_CONTROL:
-		return "Ctrl"
-	case .LEFT_ALT:
-		return "Alt"
-	case .TAB:
-		return "Tab"
-	}
-	return "?"
-}
-
 remap_key_is_reserved :: proc(key: rl.KeyboardKey) -> bool {
 	return key == .ESCAPE || key == .KEY_NULL
 }

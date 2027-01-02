@@ -47,19 +47,22 @@ update_disclaimer :: proc(g: ^Game) {
 	}
 }
 
-draw_disclaimer_line :: proc(g: ^Game, text: cstring, y: f32, font_size: f32, spacing: f32) {
-	side := f32(ui_px(g, 28))
+draw_disclaimer_line :: proc(g: ^Game, text: cstring, y: f32, font_size, spacing: f32) {
 	font := title_ui_font(g)
+	side := f32(ui_px(g, 28))
 	max_w := g.view.game_size.x - side * 2
-	w := rl.MeasureTextEx(font, text, font_size, spacing).x
+	size := font_size
+	min_size := f32(ui_font(g, 13))
+	for size > min_size {
+		w := rl.MeasureTextEx(font, text, size, spacing).x
+		if w <= max_w {
+			break
+		}
+		size -= 1
+	}
+	w := rl.MeasureTextEx(font, text, size, spacing).x
 	x := (g.view.game_size.x - w) * 0.5
-	if x < side {
-		x = side
-	}
-	if x+w > g.view.game_size.x - side {
-		x = g.view.game_size.x - side - w
-	}
-	title_draw_text_outlined(font, text, {x, y}, font_size, spacing, title_text_outline_px(g), rl.WHITE, rl.BLACK)
+	title_draw_text_outlined(font, text, {x, y}, size, spacing, title_text_outline_px(g), rl.WHITE, rl.BLACK)
 }
 
 draw_disclaimer_continue_hint :: proc(g: ^Game) {
