@@ -470,6 +470,12 @@ title_fx_update :: proc(g: ^Game, dt: f32, frozen: bool) {
 }
 
 draw_menu_ambient_fx :: proc(g: ^Game) {
+	if g.mode == .Disclaimer || g.mode == .Credits || g.mode == .Tutorial {
+		return
+	}
+	if g.title.settings_open || g.title.confirm_new_game {
+		return
+	}
 	title_fx_draw_fish(g)
 	title_fx_draw_birds(g)
 }

@@ -2,6 +2,7 @@ package game
 
 import "core:math"
 import "../assets"
+import "../input"
 import rl "vendor:raylib"
 import "../theme"
 
@@ -18,7 +19,10 @@ Game_Splash :: struct {
 }
 
 intro_skip_pressed :: proc() -> bool {
-	return rl.IsKeyPressed(.SPACE) || rl.IsKeyPressed(.ENTER) || rl.IsKeyPressed(.E)
+	return input.key_pressed(.SPACE) ||
+		input.key_pressed(.ENTER) ||
+		input.key_pressed(.E) ||
+		rl.IsMouseButtonPressed(.LEFT)
 }
 
 draw_bottom_center_hint :: proc(g: ^Game, msg: cstring) {

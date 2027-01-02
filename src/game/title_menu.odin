@@ -30,6 +30,13 @@ update_title :: proc(g: ^Game) {
 		return
 	}
 
+	if g.title.confirm_new_game {
+		if nav_back_pressed() {
+			g.title.confirm_new_game = false
+		}
+		return
+	}
+
 	mouse := ui_mouse_game_pos(g)
 	clicked := rl.IsMouseButtonPressed(.LEFT)
 	g.title.hovered_menu = -1

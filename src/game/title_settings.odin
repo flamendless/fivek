@@ -1,5 +1,6 @@
 package game
 
+import "core:fmt"
 import rl "vendor:raylib"
 import "../assets"
 import ui_assets "../ui"
@@ -10,10 +11,11 @@ SETTINGS_CREDITS_LABEL :: "Credits"
 SETTINGS_MUTE_LABEL :: "Mute audio"
 SETTINGS_LARGE_TEXT_LABEL :: "Larger text"
 SETTINGS_REDUCED_MOTION_LABEL :: "Reduced motion"
-SETTINGS_HOLD_SERVE_LABEL :: "Hold Space: serve fish & bread"
+SETTINGS_HOLD_SERVE_LABEL :: "Hold Space: serve fish and bread"
 SETTINGS_GAMEPAD_LABEL :: "Gamepad support"
 
 SETTINGS_ROW_COUNT :: 6
+SETTINGS_SLIDER_COUNT :: 2
 
 settings_tab_label :: proc(tab: int) -> cstring {
 	switch tab {
@@ -43,18 +45,25 @@ settings_tab_bounds :: proc(g: ^Game, tab: int) -> rl.Rectangle {
 	_, tabs_y := settings_header_layout(g)
 	size := f32(title_font_size(g, 18))
 	spacing := title_char_spacing(g, 1)
+	tab_gap := f32(ui_px(g, 12))
+	pad_x := f32(ui_px(g, 10))
+	pad_y := f32(ui_px(g, 6))
 	w_total: f32
+	widths: [3]f32
 	for i in 0 ..< 3 {
 		m := title_measure(g, settings_tab_label(i), size, spacing)
-		w_total += m.x + f32(ui_px(g, 20))
+		widths[i] = m.x + pad_x * 2
+		w_total += widths[i]
+		if i < 2 {
+			w_total += tab_gap
+		}
 	}
 	x := (g.view.game_size.x - w_total) * 0.5
 	for i in 0 ..< tab {
-		m := title_measure(g, settings_tab_label(i), size, spacing)
-		x += m.x + f32(ui_px(g, 20))
+		x += widths[i] + tab_gap
 	}
-	label := settings_tab_label(tab)
-	return title_menu_button_bounds(g, label, tabs_y, size, spacing)
+	h := title_measure(g, settings_tab_label(tab), size, spacing).y + pad_y * 2
+	return {x, tabs_y - pad_y * 0.25, widths[tab], h}
 }
 
 title_settings_row_y :: proc(g: ^Game, row: int) -> f32 {
@@ -126,8 +135,16 @@ settings_row_label :: proc(row: int) -> cstring {
 	return ""
 }
 
+settings_slider_row_y :: proc(g: ^Game, slider: int) -> f32 {
+	base := title_settings_row_y(g, SETTINGS_ROW_COUNT - 1)
+	font := ui_font(g, 14)
+	row_gap := f32(ui_px(g, 10))
+	row_step := max(ui_checkbox_size(g), f32(font)) + row_gap
+	return base + row_step + f32(slider) * (f32(ui_px(g, 36)))
+}
+
 title_settings_credits_bounds :: proc(g: ^Game) -> rl.Rectangle {
-	y := title_settings_row_y(g, SETTINGS_ROW_COUNT) + f32(ui_px(g, 8))
+	y := settings_slider_row_y(g, SETTINGS_SLIDER_COUNT) + f32(ui_px(g, 12))
 	return title_menu_button_bounds(
 		g,
 		SETTINGS_CREDITS_LABEL,
@@ -152,6 +169,25 @@ update_title_settings_general :: proc(g: ^Game, mouse: rl.Vector2, clicked: bool
 			}
 		}
 	}
+	track_w := f32(ui_px(g, 200))
+	for si in 0 ..< SETTINGS_SLIDER_COUNT {
+		label: cstring = si == 0 ? "Music volume" : "SFX volume"
+		y := settings_slider_row_y(g, si)
+		_, track := ui_slider_track_bounds(g, label, y, font, track_w)
+		if rl.CheckCollisionPointRec(mouse, track) {
+			g.title.hovered_settings = 10 + si
+			if rl.IsMouseButtonDown(.LEFT) {
+				ratio := ui_slider_ratio_from_x(track, mouse.x)
+				if si == 0 {
+					g.user_settings.music_volume = ratio
+				} else {
+					g.user_settings.sfx_volume = ratio
+				}
+				clamp_settings(&g.user_settings)
+				save_user_settings(g.user_settings)
+			}
+		}
+	}
 	bounds := title_settings_credits_bounds(g)
 	if rl.CheckCollisionPointRec(mouse, bounds) {
 		g.title.hovered_settings = 99
@@ -165,7 +201,7 @@ update_title_settings_general :: proc(g: ^Game, mouse: rl.Vector2, clicked: bool
 
 update_title_settings_tabs :: proc(g: ^Game, mouse: rl.Vector2, clicked: bool) -> bool {
 	g.title.hovered_settings_tab = -1
-	for tab in 0 ..< 3 {
+	for tab := 2; tab >= 0; tab -= 1 {
 		bounds := settings_tab_bounds(g, tab)
 		if rl.CheckCollisionPointRec(mouse, bounds) {
 			g.title.hovered_settings_tab = tab
@@ -174,6 +210,7 @@ update_title_settings_tabs :: proc(g: ^Game, mouse: rl.Vector2, clicked: bool) -
 				g.title.key_remap_waiting = .None
 				return true
 			}
+			return false
 		}
 	}
 	return false
@@ -229,6 +266,35 @@ draw_settings_notice :: proc(g: ^Game) {
 	)
 }
 
+@(private = "file")
+draw_settings_volume_slider :: proc(
+	g: ^Game,
+	label: cstring,
+	y: f32,
+	font: i32,
+	track_w: f32,
+	ratio: f32,
+	hovered: bool,
+) {
+	val := fmt.ctprintf("%.0f%%", ratio * 100)
+	label_y, track := ui_slider_track_bounds(g, label, y, font, track_w)
+	col := rl.WHITE
+	if hovered {
+		col = {230, 230, 255, 255}
+	}
+	tw := rl.MeasureText(label, font)
+	lx := i32((g.view.game_size.x - f32(tw)) * 0.5)
+	rl.DrawText(label, lx, i32(label_y), font, col)
+	vw := rl.MeasureText(val, font)
+	rl.DrawText(val, lx + tw + ui_px(g, 6), i32(label_y), font, col)
+	ui_assets.draw_stamina_bar(track, ratio, theme.REQ_MET)
+	knob_r := max(track.height * 0.55, 3)
+	kx := track.x + track.width * ratio
+	ky := track.y + track.height * 0.5
+	rl.DrawCircleV({kx, ky}, knob_r, rl.WHITE)
+	rl.DrawCircleLinesV({kx, ky}, knob_r, theme.TEXT_INK)
+}
+
 draw_title_settings_overlay :: proc(g: ^Game) {
 	rl.DrawRectangle(0, 0, i32(g.view.game_size.x), i32(g.view.game_size.y), theme.OVERLAY_SCRIM_180)
 	title_y, _ := settings_header_layout(g)
@@ -256,6 +322,21 @@ draw_title_settings_overlay :: proc(g: ^Game) {
 					font,
 					settings_row_checked(g, row),
 					g.title.hovered_settings == row,
+				)
+			}
+			track_w := f32(ui_px(g, 200))
+			for si in 0 ..< SETTINGS_SLIDER_COUNT {
+				label: cstring = si == 0 ? "Music volume" : "SFX volume"
+				y := settings_slider_row_y(g, si)
+				ratio := si == 0 ? g.user_settings.music_volume : g.user_settings.sfx_volume
+				draw_settings_volume_slider(
+					g,
+					label,
+					y,
+					font,
+					track_w,
+					ratio,
+					g.title.hovered_settings == 10 + si,
 				)
 			}
 			btn_bounds := title_settings_credits_bounds(g)

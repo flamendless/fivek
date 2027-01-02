@@ -81,7 +81,6 @@ web_start :: proc() {
 }
 
 web_update :: proc() -> bool {
-	rl.PollInputEvents()
 	update(web.game)
 	draw(web.game)
 	web.game.frame += 1

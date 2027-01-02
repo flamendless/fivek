@@ -68,7 +68,7 @@ build_autotest_full() {
 }
 
 capture_itch() {
-	build_game -define:CAPTURE_MODE=true -define:DEBUG=true -define:START_STATE=title
+	build_game -define:CAPTURE_MODE=true -define:START_STATE=title
 	mkdir -p docs/itch/screenshots
 	if command -v xvfb-run >/dev/null 2>&1; then
 		xvfb-run -a -s "-screen 0 960x540x24" "${OUT_GAME}"
@@ -441,8 +441,8 @@ case "${cmd}" in
 	check)
 		odin check src/main.odin -file
 		odin check src/main.odin -file -define:AUTOTEST=true
-		odin check src/web
-		odin check src/web -define:DEBUG=true
+		odin check src/web -target:js_wasm32
+		odin check src/web -target:js_wasm32 -define:DEBUG=true
 		;;
 	wasm)
 		build_wasm

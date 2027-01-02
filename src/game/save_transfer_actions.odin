@@ -12,11 +12,15 @@ perform_save_export :: proc(g: ^Game) {
 		if save_export_deliver_web(g, b64) {
 			return
 		}
-	}
-	if export_save_to_native_file(g) {
-		settings_flash_notice(g, "Wrote fivek_save_export.b64")
-	} else {
 		settings_flash_notice(g, "Export failed")
+		return
+	}
+	when ODIN_OS != .JS {
+		if export_save_to_native_file(g) {
+			settings_flash_notice(g, "Wrote fivek_save_export.b64")
+		} else {
+			settings_flash_notice(g, "Export failed")
+		}
 	}
 }
 
@@ -36,10 +40,16 @@ perform_save_import_from_buffer :: proc(g: ^Game) {
 }
 
 perform_save_import_native_file :: proc(g: ^Game) {
-	if import_save_from_native_file(g) {
-		settings_flash_notice(g, "Imported fivek_import.b64")
-	} else {
-		settings_flash_notice(g, "Missing or invalid fivek_import.b64")
+	when ODIN_OS == .JS {
+		settings_flash_notice(g, "Use Import from file in browser")
+		return
+	}
+	when ODIN_OS != .JS {
+		if import_save_from_native_file(g) {
+			settings_flash_notice(g, "Imported fivek_import.b64")
+		} else {
+			settings_flash_notice(g, "Missing or invalid fivek_import.b64")
+		}
 	}
 }
 

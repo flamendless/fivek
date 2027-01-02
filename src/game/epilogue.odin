@@ -23,6 +23,12 @@ EPILOGUE_FINALE_TEXT_FADE_OUT :: 3.0
 begin_post_game :: proc(g: ^Game) {
 	persist_run(g)
 	career_commit_run(g, true)
+	when config.IS_AUTOTEST && !config.AUTOTEST_SKIP_EPILOGUE {
+		if g.autotest.autoplay {
+			enter_credits(g, true)
+			return
+		}
+	}
 	epilogue_enter(g, false)
 }
 
@@ -56,6 +62,11 @@ epilogue_enter :: proc(g: ^Game, restore: bool) {
 		)
 		player.sync_bounds(g.scene.player)
 		person.epilogue_face_player(g.scene.people, g.scene.player.pos.x + g.scene.player.size.x * 0.5)
+		when config.IS_AUTOTEST && !config.AUTOTEST_SKIP_EPILOGUE {
+			if g.autotest.autoplay && !restore {
+				begin_post_game_finale_walk(g)
+			}
+		}
 	} else {
 		if len(g.epilogue.celebrated) == 0 {
 			bit_len := person.celebrated_bit_bytes(g.run.person_count)
@@ -110,7 +121,11 @@ update_post_game :: proc(g: ^Game) {
 	dt := rl.GetFrameTime()
 	when config.IS_AUTOTEST {
 		if g.autotest.autoplay {
-			dt *= AUTOPLAY_SIM_SPEED
+			speed: f32 = AUTOPLAY_SIM_SPEED
+			when !config.AUTOTEST_SKIP_EPILOGUE {
+				speed = 12.0
+			}
+			dt *= speed
 		}
 	}
 	if !web_page_hidden() {

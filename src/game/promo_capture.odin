@@ -1,3 +1,4 @@
+#+build !js
 package game
 
 import "core:fmt"
@@ -68,13 +69,6 @@ tick_promo_capture :: proc(g: ^Game) -> bool {
 			return true
 		}
 	}
-	return false
-}
-
-} else {
-
-tick_promo_capture :: proc(g: ^Game) -> bool {
-	_ = g
 	return false
 }
 

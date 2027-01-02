@@ -199,7 +199,6 @@ write_seed_text :: proc(seed: u64, buf: ^[32]u8) -> int {
 
 loop :: proc(g: ^Game) {
 	for !rl.WindowShouldClose() && !app_quit_requested() {
-		rl.PollInputEvents()
 		update(g)
 		draw(g)
 		g.frame += 1

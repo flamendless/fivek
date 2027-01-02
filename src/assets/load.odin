@@ -27,7 +27,7 @@ load_font_raw :: proc(path: cstring) -> rl.Font {
 	for i in 0 ..< len(codepoints) {
 		codepoints[i] = rune(32 + i)
 	}
-	font := rl.LoadFontEx(path, 32, raw_data(codepoints[:]), c.int(len(codepoints)))
+	font := rl.LoadFontEx(path, 48, raw_data(codepoints[:]), c.int(len(codepoints)))
 	if font.texture.id == 0 {
 		log.warnf("failed to load font %s", path)
 	} else {

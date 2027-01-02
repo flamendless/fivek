@@ -79,6 +79,9 @@ init_window :: proc(g: ^Game) {
 		flags += {.WINDOW_HIDDEN}
 	}
 	rl.SetConfigFlags(flags)
+	when !config.IS_DEBUG {
+		rl.SetTraceLogLevel(.WARNING)
+	}
 	rl.InitWindow(
 		auto_cast g.view.window_size.x,
 		auto_cast g.view.window_size.y,

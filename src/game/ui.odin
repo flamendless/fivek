@@ -131,18 +131,29 @@ draw_centered_gameplay_controls :: proc(
 	icon_size: f32,
 	line_step: i32,
 ) -> i32 {
+	walk := fmt.ctprintf(
+		"%s / %s  Walk",
+		keyboard_key_display(g.user_settings.key_left),
+		keyboard_key_display(g.user_settings.key_right),
+	)
+	fish := fmt.ctprintf("%s  Give fish", keyboard_key_display(g.user_settings.key_fish))
+	bread := fmt.ctprintf("%s  Give bread", keyboard_key_display(g.user_settings.key_bread))
+	interact := fmt.ctprintf("%s  Recruit apostle / fly", keyboard_key_display(g.user_settings.key_interact))
+	pause := fmt.ctprintf("%s  Pause", keyboard_key_display(g.user_settings.key_pause))
 	row_y := y
-	draw_centered_icon_text_row(g, row_y, font, .Sandals, "A / D  Walk", rl.LIGHTGRAY, icon_size)
+	draw_centered_icon_text_row(g, row_y, font, .Sandals, walk, rl.LIGHTGRAY, icon_size)
 	row_y += line_step
 	draw_centered_icon_text_row(g, row_y, font, .Sandals, "Shift  Run", rl.LIGHTGRAY, icon_size)
 	row_y += line_step
-	draw_centered_icon_text_row(g, row_y, font, .Fish, "F  Give fish", rl.LIGHTGRAY, icon_size)
+	draw_centered_icon_text_row(g, row_y, font, .Fish, fish, rl.LIGHTGRAY, icon_size)
 	row_y += line_step
-	draw_centered_icon_text_row(g, row_y, font, .Bread, "B  Give bread", rl.LIGHTGRAY, icon_size)
+	draw_centered_icon_text_row(g, row_y, font, .Bread, bread, rl.LIGHTGRAY, icon_size)
 	row_y += line_step
 	draw_centered_icon_text_row(g, row_y, font, .Bread, "T  Toss bread (doves)", rl.LIGHTGRAY, icon_size)
 	row_y += line_step
-	draw_centered_icon_text_row(g, row_y, font, .People, "E  Recruit apostle / fly", rl.LIGHTGRAY, icon_size)
+	draw_centered_icon_text_row(g, row_y, font, .People, interact, rl.LIGHTGRAY, icon_size)
+	row_y += line_step
+	draw_centered_icon_text_row(g, row_y, font, .Sandals, pause, rl.LIGHTGRAY, icon_size)
 	return row_y + line_step
 }
 

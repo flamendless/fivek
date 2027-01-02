@@ -9,8 +9,11 @@ import "../theme"
 
 apostle_req_row_width :: proc(kind: Stat_Kind, avail: u32, req: u32, font: i32) -> f32 {
 	symbol_w := stat_symbol_width(kind, font)
+	kind_label := stat_kind_short(kind)
+	label_w := f32(rl.MeasureText(kind_label, font))
 	nums := stat_req_numbers(kind, avail, req)
-	return symbol_w + REQ_NUM_GAP + f32(rl.MeasureText(nums, font))
+	num_w := f32(rl.MeasureText(nums, font))
+	return symbol_w + 4 + label_w + REQ_NUM_GAP + num_w
 }
 
 measure_apostle_requirement_bubble :: proc(

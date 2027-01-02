@@ -47,10 +47,7 @@ update_disclaimer :: proc(g: ^Game) {
 }
 
 draw_disclaimer_line :: proc(g: ^Game, text: cstring, y: f32, font_size: f32, spacing: f32) {
-	font := rl.GetFontDefault()
-	w := rl.MeasureTextEx(font, text, font_size, spacing).x
-	x := (g.view.game_size.x - w) * 0.5
-	rl.DrawTextEx(font, text, {x, y}, font_size, spacing, theme.TEXT_INK)
+	title_draw_centered_outlined(g, text, y, font_size, spacing, rl.WHITE, rl.BLACK)
 }
 
 draw_disclaimer_continue_hint :: proc(g: ^Game) {
