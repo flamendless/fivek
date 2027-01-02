@@ -33,6 +33,7 @@ Commands:
 	wasm-run     Build wasm (DEBUG) and serve web/ with miniserve
 	wasm-package       Build shareable browser folders under dist/ [mac|win|all]
 	wasm-package-debug Same as wasm-package with DEBUG wasm (-g, -O0); STATE= for START_STATE
+	capture-itch       Headless screenshots for docs/itch (CAPTURE_MODE, needs xvfb-run)
 	clear-save         Remove native save files; hint for clearing browser save
 EOF
 }
@@ -64,6 +65,24 @@ build_autotest_full() {
 		-define:DEBUG=true \
 		-define:AUTOTEST_SKIP_EPILOGUE=false \
 		-define:TARGET_POPULATION=48
+}
+
+capture_itch() {
+	build_game -define:CAPTURE_MODE=true -define:DEBUG=true -define:START_STATE=title
+	mkdir -p docs/itch/screenshots
+	if command -v xvfb-run >/dev/null 2>&1; then
+		xvfb-run -a -s "-screen 0 960x540x24" "${OUT_GAME}"
+	else
+		echo "capture-itch: xvfb-run not found; running on current DISPLAY" >&2
+		"${OUT_GAME}"
+	fi
+	if [[ -f docs/itch/screenshots/01-title.png ]]; then
+		cp -f docs/itch/screenshots/01-title.png docs/itch/cover.png
+	fi
+	if command -v ffmpeg >/dev/null 2>&1; then
+		ffmpeg -y -loglevel error -framerate 1 -pattern_type glob -i 'docs/itch/screenshots/*.png' \
+			-vf "scale=960:-1:flags=lanczos" -loop 0 docs/itch/preview.gif || true
+	fi
 }
 
 ensure_wasm_ld() {
@@ -433,6 +452,9 @@ case "${cmd}" in
 		;;
 	clear-save)
 		clear_save
+		;;
+	capture-itch)
+		capture_itch
 		;;
 	wasm-run)
 		build_wasm debug

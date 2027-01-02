@@ -307,6 +307,39 @@ addToLibrary({
 		fivek_request_canvas_fullscreen(!!enabled);
 	},
 
+  web_download_text_file: function(filename_ptr, body_ptr) {
+		var name = UTF8ToString(filename_ptr) || "fivek_export.b64";
+		var body = UTF8ToString(body_ptr) || "";
+		var blob = new Blob([body], { type: "text/plain;charset=utf-8" });
+		var url = URL.createObjectURL(blob);
+		var a = document.createElement("a");
+		a.href = url;
+		a.download = name;
+		document.body.appendChild(a);
+		a.click();
+		a.remove();
+		setTimeout(function () {
+			URL.revokeObjectURL(url);
+		}, 2000);
+	},
+  web_clipboard_write_text: function(text_ptr) {
+		var text = UTF8ToString(text_ptr);
+		if (!text) {
+			return 0;
+		}
+		if (navigator.clipboard && navigator.clipboard.writeText) {
+			navigator.clipboard.writeText(text).catch(function () {});
+			return 1;
+		}
+		return 0;
+	},
+  web_trigger_save_file_import: function() {
+		var el = document.getElementById("fivek-save-import");
+		if (el) {
+			el.value = "";
+			el.click();
+		}
+	},
   web_viewport_size: function(out_w, out_h) {
 		if (window.__fivekFullscreen) {
 			var s = fivek_viewport_client_size();

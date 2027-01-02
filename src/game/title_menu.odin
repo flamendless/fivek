@@ -5,12 +5,23 @@ import "../social"
 
 update_title :: proc(g: ^Game) {
 	if g.title.settings_open {
+		dt := rl.GetFrameTime()
+		tick_settings_notice(g, dt)
+		if update_key_remap_listen(g) {
+			return
+		}
 		mouse := ui_mouse_game_pos(g)
 		clicked := rl.IsMouseButtonPressed(.LEFT)
 		update_nav_button_hover(g, "Back", mouse)
-		if nav_back_pressed() || nav_button_clicked(g, "Back", mouse, clicked) {
+		if g.title.save_import_open {
+			update_save_import_overlay(g, mouse, clicked)
+			return
+		}
+		if g.title.key_remap_waiting == .None &&
+		   (nav_back_pressed() || nav_button_clicked(g, "Back", mouse, clicked)) {
 			g.title.settings_open = false
 			g.title.confirm_new_game = false
+			g.title.settings_tab = .General
 			return
 		}
 		if update_title_settings(g, mouse, clicked) {

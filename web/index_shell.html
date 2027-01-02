@@ -32,6 +32,7 @@
 	</style>
 </head>
 <body>
+	<input type="file" id="fivek-save-import" accept=".b64,.txt,text/plain" style="display:none">
 	<canvas id="canvas" width="960" height="540" tabindex="0"
 		oncontextmenu="event.preventDefault()"
 		onmousedown="event.target.focus()"
@@ -82,6 +83,22 @@
 				e._start();
 				e.main_start();
 				document.getElementById("canvas").focus();
+
+				var importInput = document.getElementById("fivek-save-import");
+				if (importInput) {
+					importInput.addEventListener("change", function (ev) {
+						var file = ev.target && ev.target.files && ev.target.files[0];
+						if (!file || !e.fivek_receive_import_text) {
+							return;
+						}
+						var reader = new FileReader();
+						reader.onload = function () {
+							var text = reader.result || "";
+							e.fivek_receive_import_text(text);
+						};
+						reader.readAsText(file);
+					});
+				}
 
 				function notify_visible(visible) {
 					if (e.web_on_page_visible) {

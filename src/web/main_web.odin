@@ -42,3 +42,9 @@ web_on_page_visible :: proc "c" (visible: bool) {
 	context = web_context
 	game.web_on_page_visible(visible)
 }
+
+@export
+fivek_receive_import_text :: proc "c" (text: cstring) {
+	context = web_context
+	game.web_receive_import_text(text)
+}

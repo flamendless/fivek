@@ -219,6 +219,11 @@ update :: proc(g: ^Game) {
 	tick_display(g)
 	tick_web_page_visibility(g)
 	tick_ui_pointer(g)
+	when config.CAPTURE_MODE {
+		if tick_promo_capture(g) {
+			return
+		}
+	}
 	if g.display.dev_open {
 		update_dev_panel(g)
 		dt := rl.GetFrameTime()

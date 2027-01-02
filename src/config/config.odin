@@ -1,6 +1,7 @@
   package config
 
 IS_DEBUG :: #config(DEBUG, false)
+CAPTURE_MODE :: #config(CAPTURE_MODE, false)
 IS_AUTOTEST :: #config(AUTOTEST, false)
 AUTOTEST_SKIP_EPILOGUE :: #config(AUTOTEST_SKIP_EPILOGUE, true)
 START_STATE :: #config(START_STATE, "")

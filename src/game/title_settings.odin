@@ -15,59 +15,54 @@ SETTINGS_GAMEPAD_LABEL :: "Gamepad support"
 
 SETTINGS_ROW_COUNT :: 6
 
-title_settings_row_y :: proc(g: ^Game, row: int) -> f32 {
-	_, start_y, _, _, row_step := title_settings_block(g)
-	return start_y + f32(row) * row_step
+settings_tab_label :: proc(tab: int) -> cstring {
+	switch tab {
+	case 0:
+		return "General"
+	case 1:
+		return "Keys"
+	case 2:
+		return "Save"
+	}
+	return "General"
+}
+
+settings_content_top :: proc(g: ^Game) -> f32 {
+	_, tabs_y := settings_header_layout(g)
+	return tabs_y + f32(ui_px(g, 44))
 }
 
 @(private = "file")
-title_settings_block :: proc(g: ^Game) -> (
-	title_y: f32,
-	rows_y: f32,
-	credits_y: f32,
-	menu_size: f32,
-	row_step: f32,
-) {
-	settings_size := title_font_size(g, 24)
-	settings_spacing := title_char_spacing(g, 1)
-	menu_size = f32(title_font_size(g, 20))
-	row_gap := f32(ui_px(g, 10))
+settings_header_layout :: proc(g: ^Game) -> (title_y: f32, tabs_y: f32) {
+	title_y = f32(ui_px(g, 36))
+	tabs_y = title_y + f32(ui_px(g, 40))
+	return title_y, tabs_y
+}
+
+settings_tab_bounds :: proc(g: ^Game, tab: int) -> rl.Rectangle {
+	_, tabs_y := settings_header_layout(g)
+	size := f32(title_font_size(g, 18))
+	spacing := title_char_spacing(g, 1)
+	w_total: f32
+	for i in 0 ..< 3 {
+		m := title_measure(g, settings_tab_label(i), size, spacing)
+		w_total += m.x + f32(ui_px(g, 20))
+	}
+	x := (g.view.game_size.x - w_total) * 0.5
+	for i in 0 ..< tab {
+		m := title_measure(g, settings_tab_label(i), size, spacing)
+		x += m.x + f32(ui_px(g, 20))
+	}
+	label := settings_tab_label(tab)
+	return title_menu_button_bounds(g, label, tabs_y, size, spacing)
+}
+
+title_settings_row_y :: proc(g: ^Game, row: int) -> f32 {
+	base := settings_content_top(g)
 	font := ui_font(g, 14)
-	row_step = max(ui_checkbox_size(g), f32(font)) + row_gap
-	check_rows_h := f32(SETTINGS_ROW_COUNT) * row_step
-	credits_gap := f32(ui_px(g, 12))
-	credits_h := title_measure(g, SETTINGS_CREDITS_LABEL, menu_size, title_char_spacing(g, 1)).y
-	block_h :=
-		title_measure(g, "Settings", settings_size, settings_spacing).y +
-		row_gap +
-		check_rows_h +
-		credits_gap +
-		credits_h
-	sy := (g.view.game_size.y - block_h) * 0.5
-	title_y = sy
-	rows_y = sy + title_measure(g, "Settings", settings_size, settings_spacing).y + row_gap
-	credits_y = rows_y + check_rows_h + credits_gap
-	return title_y, rows_y, credits_y, menu_size, row_step
-}
-
-title_settings_layout :: proc(g: ^Game) -> (fullscreen_y, credits_y: f32, menu_size, menu_spacing: f32) {
-	_, rows_y, cred_y, ms, rs := title_settings_block(g)
-	menu_spacing = title_char_spacing(g, 1)
-	menu_size = ms
-	fullscreen_y = rows_y
-	credits_y = cred_y
-	return fullscreen_y, credits_y, menu_size, menu_spacing
-}
-
-title_settings_credits_bounds :: proc(g: ^Game) -> rl.Rectangle {
-	_, _, credits_y, menu_size, _ := title_settings_block(g)
-	return title_menu_button_bounds(
-		g,
-		SETTINGS_CREDITS_LABEL,
-		credits_y,
-		menu_size,
-		title_char_spacing(g, 1),
-	)
+	row_gap := f32(ui_px(g, 10))
+	row_step := max(ui_checkbox_size(g), f32(font)) + row_gap
+	return base + f32(row) * row_step
 }
 
 toggle_settings_row :: proc(g: ^Game, row: int) {
@@ -131,7 +126,18 @@ settings_row_label :: proc(row: int) -> cstring {
 	return ""
 }
 
-update_title_settings :: proc(g: ^Game, mouse: rl.Vector2, clicked: bool) -> bool {
+title_settings_credits_bounds :: proc(g: ^Game) -> rl.Rectangle {
+	y := title_settings_row_y(g, SETTINGS_ROW_COUNT) + f32(ui_px(g, 8))
+	return title_menu_button_bounds(
+		g,
+		SETTINGS_CREDITS_LABEL,
+		y,
+		f32(title_font_size(g, 20)),
+		title_char_spacing(g, 1),
+	)
+}
+
+update_title_settings_general :: proc(g: ^Game, mouse: rl.Vector2, clicked: bool) -> bool {
 	g.title.hovered_settings = -1
 	font := ui_font(g, 14)
 	for row in 0 ..< SETTINGS_ROW_COUNT {
@@ -157,37 +163,121 @@ update_title_settings :: proc(g: ^Game, mouse: rl.Vector2, clicked: bool) -> boo
 	return false
 }
 
-draw_title_settings_overlay :: proc(g: ^Game) {
-	rl.DrawRectangle(0, 0, i32(g.view.game_size.x), i32(g.view.game_size.y), theme.OVERLAY_SCRIM_180)
-	settings_size := title_font_size(g, 24)
-	settings_spacing := title_char_spacing(g, 1)
-	title_y, _, credits_y, menu_size, _ := title_settings_block(g)
-	title_draw_centered(g, "Settings", title_y, settings_size, settings_spacing, rl.WHITE)
+update_title_settings_tabs :: proc(g: ^Game, mouse: rl.Vector2, clicked: bool) -> bool {
+	g.title.hovered_settings_tab = -1
+	for tab in 0 ..< 3 {
+		bounds := settings_tab_bounds(g, tab)
+		if rl.CheckCollisionPointRec(mouse, bounds) {
+			g.title.hovered_settings_tab = tab
+			if clicked {
+				g.title.settings_tab = Settings_Tab(tab)
+				g.title.key_remap_waiting = .None
+				return true
+			}
+		}
+	}
+	return false
+}
+
+update_title_settings :: proc(g: ^Game, mouse: rl.Vector2, clicked: bool) -> bool {
+	if update_title_settings_tabs(g, mouse, clicked) {
+		return true
+	}
+	switch g.title.settings_tab {
+	case .General:
+		return update_title_settings_general(g, mouse, clicked)
+	case .Keys:
+		return update_title_settings_keys(g, mouse, clicked)
+	case .Save:
+		return update_title_settings_save(g, mouse, clicked)
+	}
+	return false
+}
+
+draw_settings_tabs :: proc(g: ^Game) {
+	font := ui_font(g, NAV_BUTTON_FONT_DESIGN)
+	for tab in 0 ..< 3 {
+		bounds := settings_tab_bounds(g, tab)
+		btn: assets.Cozy_Button = .Normal
+		if int(g.title.settings_tab) == tab {
+			btn = .Pressed
+		} else if g.title.hovered_settings_tab == tab {
+			btn = rl.IsMouseButtonDown(.LEFT) ? .Pressed : .Hover
+		}
+		ui_assets.draw_wood_button(btn, bounds)
+		label := settings_tab_label(tab)
+		tw := rl.MeasureText(label, font)
+		tx := i32(bounds.x + (bounds.width - f32(tw)) * 0.5)
+		ty := i32(bounds.y + (bounds.height - f32(font)) * 0.5)
+		rl.DrawText(label, tx, ty, font, theme.TEXT_INK)
+	}
+}
+
+draw_settings_notice :: proc(g: ^Game) {
+	if g.title.settings_notice == "" {
+		return
+	}
 	font := ui_font(g, 14)
-	for row in 0 ..< SETTINGS_ROW_COUNT {
-		y := title_settings_row_y(g, row)
-		draw_checkbox_row_outlined_label(
-			g,
-			settings_row_label(row),
-			y,
-			font,
-			settings_row_checked(g, row),
-			g.title.hovered_settings == row,
-		)
-	}
-	btn_bounds := title_settings_credits_bounds(g)
-	btn: assets.Cozy_Button = .Normal
-	if g.title.hovered_settings == 99 {
-		btn = rl.IsMouseButtonDown(.LEFT) ? .Pressed : .Hover
-	}
-	ui_assets.draw_wood_button(btn, btn_bounds)
+	y := g.view.game_size.y - f32(ui_px(g, 48))
 	title_draw_centered(
 		g,
-		SETTINGS_CREDITS_LABEL,
-		credits_y,
-		menu_size,
+		g.title.settings_notice,
+		y,
+		f32(font),
 		title_char_spacing(g, 1),
-		theme.TEXT_INK,
+		rl.YELLOW,
 	)
+}
+
+draw_title_settings_overlay :: proc(g: ^Game) {
+	rl.DrawRectangle(0, 0, i32(g.view.game_size.x), i32(g.view.game_size.y), theme.OVERLAY_SCRIM_180)
+	title_y, _ := settings_header_layout(g)
+	title_draw_centered(
+		g,
+		"Settings",
+		title_y,
+		title_font_size(g, 24),
+		title_char_spacing(g, 1),
+		rl.WHITE,
+	)
+	draw_settings_tabs(g)
+	if g.title.save_import_open {
+		draw_save_import_overlay(g)
+	} else {
+		switch g.title.settings_tab {
+		case .General:
+			font := ui_font(g, 14)
+			for row in 0 ..< SETTINGS_ROW_COUNT {
+				y := title_settings_row_y(g, row)
+				draw_checkbox_row_outlined_label(
+					g,
+					settings_row_label(row),
+					y,
+					font,
+					settings_row_checked(g, row),
+					g.title.hovered_settings == row,
+				)
+			}
+			btn_bounds := title_settings_credits_bounds(g)
+			btn: assets.Cozy_Button = .Normal
+			if g.title.hovered_settings == 99 {
+				btn = rl.IsMouseButtonDown(.LEFT) ? .Pressed : .Hover
+			}
+			ui_assets.draw_wood_button(btn, btn_bounds)
+			title_draw_centered(
+				g,
+				SETTINGS_CREDITS_LABEL,
+				btn_bounds.y + btn_bounds.height*0.25,
+				title_font_size(g, 20),
+				title_char_spacing(g, 1),
+				theme.TEXT_INK,
+			)
+		case .Keys:
+			draw_title_settings_keys(g)
+		case .Save:
+			draw_title_settings_save(g)
+		}
+	}
+	draw_settings_notice(g)
 	draw_nav_button(g, "Back")
 }

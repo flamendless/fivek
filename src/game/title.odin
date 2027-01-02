@@ -68,14 +68,30 @@ title_run_new_game :: proc(g: ^Game) {
 	start_run(g, false)
 }
 
+Settings_Tab :: enum {
+	General,
+	Keys,
+	Save,
+}
+
 Game_Title :: struct {
-	settings_open:  bool,
-	confirm_new_game:  bool,
-	hovered_menu:      int,
-	hovered_social:    int,
-	hovered_settings:  int,
-	pattern:        ^pattern_bg.Screen_Pattern,
-	fx:             Game_Title_Fx,
+	settings_open:      bool,
+	settings_tab:       Settings_Tab,
+	key_remap_waiting:  Remap_Slot,
+	save_import_open:   bool,
+	import_buf:         [64 * 1024]u8,
+	import_buf_len:     int,
+	settings_notice:    cstring,
+	settings_notice_t:  f32,
+	confirm_new_game:   bool,
+	hovered_menu:       int,
+	hovered_social:     int,
+	hovered_settings:   int,
+	hovered_settings_tab: int,
+	hovered_key_row:    int,
+	hovered_save_action: int,
+	pattern:            ^pattern_bg.Screen_Pattern,
+	fx:                 Game_Title_Fx,
 }
 
 title_pattern_config :: proc() -> pattern_bg.Config {

@@ -89,6 +89,13 @@ web_update :: proc() -> bool {
 	return !web.should_quit
 }
 
+web_receive_import_text :: proc(text: cstring) {
+	if web.game == nil || text == nil {
+		return
+	}
+	receive_import_text(web.game, string(text))
+}
+
 web_end :: proc() {
 	log.info("closing game")
 	if web.game != nil {

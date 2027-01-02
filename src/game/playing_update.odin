@@ -9,7 +9,7 @@ import "../person"
 import "../player"
 
 update_playing :: proc(g: ^Game) {
-	if input.key_pressed(.P) && !g.dove.fly_ui_open && !g.dove.flying {
+	if game_key_pressed(g, g.user_settings.key_pause) && !g.dove.fly_ui_open && !g.dove.flying {
 		was_paused := g.run.paused
 		g.run.paused = !g.run.paused
 		if !was_paused && g.run.paused {
