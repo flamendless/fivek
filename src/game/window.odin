@@ -10,6 +10,9 @@ macos_present_kicks_left: int
 
 // Monitor index whose virtual desktop bounds contain (x, y), else 0.
 monitor_for_point :: proc(x, y: f32) -> i32 {
+	when ODIN_OS == .JS {
+		return 0
+	}
 	for i in 0 ..< rl.GetMonitorCount() {
 		pos := rl.GetMonitorPosition(i)
 		w := f32(rl.GetMonitorWidth(i))
@@ -22,6 +25,9 @@ monitor_for_point :: proc(x, y: f32) -> i32 {
 }
 
 center_window_on_monitor :: proc(g: ^Game, monitor: i32) {
+	when ODIN_OS == .JS {
+		return
+	}
 	win_w := i32(g.view.window_size.x)
 	win_h := i32(g.view.window_size.y)
 	pos := rl.GetMonitorPosition(monitor)

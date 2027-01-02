@@ -202,8 +202,19 @@ title_draw_text_outlined :: proc(
 }
 
 title_draw_centered :: proc(g: ^Game, text: cstring, y: f32, size, spacing: f32, color: rl.Color) {
+	title_draw_centered_at(g, text, g.view.game_size.x * 0.5, y, size, spacing, color)
+}
+
+title_draw_centered_at :: proc(
+	g: ^Game,
+	text: cstring,
+	cx: f32,
+	y: f32,
+	size, spacing: f32,
+	color: rl.Color,
+) {
 	m := title_measure(g, text, size, spacing)
-	x := (g.view.game_size.x - m.x) * 0.5
+	x := cx - m.x * 0.5
 	rl.DrawTextEx(title_ui_font(g), text, {x, y}, size, spacing, color)
 }
 
@@ -251,18 +262,24 @@ title_draw_centered_default_outlined :: proc(
 }
 
 title_headline_sholom_design :: proc(g: ^Game) -> f32 {
+	if title_menu_slot_count(g) >= 8 && settings_text_scale(g) >= 1.35 {
+		return 17
+	}
 	if settings_text_scale(g) >= 1.45 {
-		return 20
+		return 18
 	}
 	if settings_text_scale(g) >= 1.25 {
-		return 23
+		return 22
 	}
 	return 28
 }
 
 title_headline_suffix_design :: proc(g: ^Game) -> f32 {
+	if title_menu_slot_count(g) >= 8 && settings_text_scale(g) >= 1.35 {
+		return TITLE_HEADLINE_SUFFIX_FONT_DESIGN - 6
+	}
 	if settings_text_scale(g) >= 1.45 {
-		return TITLE_HEADLINE_SUFFIX_FONT_DESIGN - 4
+		return TITLE_HEADLINE_SUFFIX_FONT_DESIGN - 5
 	}
 	if settings_text_scale(g) >= 1.25 {
 		return TITLE_HEADLINE_SUFFIX_FONT_DESIGN - 2
@@ -291,14 +308,7 @@ title_text_bounds :: proc(g: ^Game, text: cstring, y: f32, size, spacing: f32) -
 }
 
 title_menu_button_bounds :: proc(g: ^Game, text: cstring, y: f32, size, spacing: f32) -> rl.Rectangle {
-	text_bounds := title_text_bounds(g, text, y, size, spacing)
-	min_w := f32(ui_px(g, 32))
-	min_h := f32(ui_px(g, 16))
-	w := max(text_bounds.width, min_w)
-	h := max(text_bounds.height, min_h)
-	cx := text_bounds.x + text_bounds.width * 0.5
-	cy := text_bounds.y + text_bounds.height * 0.5
-	return {cx - w * 0.5, cy - h * 0.5, w, h}
+	return title_menu_button_bounds_at(g, text, y, size, spacing, 0)
 }
 
 title_has_save :: proc(g: ^Game) -> bool {

@@ -35,7 +35,7 @@ TITLE_FONT_CODEPOINTS :: [95]rune {
 load_font_raw :: proc(path: cstring) -> rl.Font {
 	log.infof("loading font %s", path)
 	codepoints := TITLE_FONT_CODEPOINTS
-	font := rl.LoadFontEx(path, 36, raw_data(codepoints[:]), c.int(len(codepoints)))
+	font := rl.LoadFontEx(path, 32, raw_data(codepoints[:]), c.int(len(codepoints)))
 	if font.texture.id == 0 {
 		log.warnf("failed to load font %s", path)
 	} else {

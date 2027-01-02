@@ -142,14 +142,22 @@ draw_save_import_overlay :: proc(g: ^Game) {
 	len_line := fmt.ctprintf("%d characters loaded", g.title.import_buf_len)
 	rl.DrawText(len_line, ui_px(g, 24), i32(g.view.game_size.y*0.5-f32(ui_px(g, 32))), font, rl.LIGHTGRAY)
 	if g.title.import_buf_len > 0 {
-		preview_n := min(g.title.import_buf_len, 48)
-		preview := string(g.title.import_buf[:preview_n])
-		_ = preview
-		buf: [64]u8
-		n := min(preview_n, 60)
+		preview_w := g.view.game_size.x - f32(ui_px(g, 48))
+		buf: [128]u8
+		n := min(g.title.import_buf_len, len(buf) - 4)
 		copy(buf[:], g.title.import_buf[:n])
 		buf[n] = 0
-		rl.DrawText(cstring(raw_data(buf[:])), ui_px(g, 24), i32(g.view.game_size.y*0.5), font, rl.WHITE)
+		for n > 8 {
+			line := cstring(raw_data(buf[:]))
+			if f32(rl.MeasureText(line, font)) <= preview_w {
+				break
+			}
+			buf[n - 1] = '.'
+			buf[n - 2] = '.'
+			buf[n - 3] = '.'
+			n -= 1
+		}
+		rl.DrawText(cstring(raw_data(buf[:n])), ui_px(g, 24), i32(g.view.game_size.y*0.5), font, rl.WHITE)
 	}
 	apply_y := g.view.game_size.y * 0.5 + f32(ui_px(g, 60))
 	overlay_labels := [2]cstring{"Apply import", "Cancel"}

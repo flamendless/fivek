@@ -71,6 +71,11 @@ achievement_toast_layout_y :: proc(g: ^Game, index: int, step: f32) -> f32 {
 		base := g.view.game_size.y - margin - step
 		return base - f32(index) * step
 	}
+	if g.mode == .Title && !g.title.settings_open && !g.title.confirm_new_game {
+		art := title_headline_art_rect(g)
+		base := art.y + art.height + f32(ui_px(g, 8))
+		return base + f32(index) * step
+	}
 	top := f32(ui_px(g, 16))
 	return top + f32(index) * step
 }

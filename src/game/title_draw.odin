@@ -26,22 +26,6 @@ draw_title :: proc(g: ^Game) {
 
 	if g.title.confirm_new_game {
 		draw_title_new_game_confirm(g)
-		menu_size, menu_spacing := title_menu_metrics(g)
-		for slot in 0 ..< title_menu_slot_count(g) {
-			if title_menu_slot_item(g, slot) != .New_Game {
-				continue
-			}
-			label := title_menu_label(.New_Game, g)
-			btn_bounds := title_menu_slot_bounds(g, slot, menu_size, menu_spacing)
-			btn: assets.Cozy_Button = .Normal
-			if g.title.hovered_menu == slot {
-				btn = rl.IsMouseButtonDown(.LEFT) ? .Pressed : .Hover
-			}
-			ui_assets.draw_wood_button(btn, btn_bounds)
-			text_y := title_menu_slot_text_y(g, slot, menu_size, menu_spacing)
-			title_draw_centered(g, label, text_y, menu_size, menu_spacing, theme.TEXT_INK)
-			break
-		}
 		if g.save_notice != "" {
 			draw_save_notice_banner(g)
 		}
@@ -59,11 +43,11 @@ draw_title :: proc(g: ^Game) {
 		return
 	}
 
-	top := f32(ui_px(g, 32))
+	top := f32(ui_px(g, 28))
 	if settings_text_scale(g) >= 1.45 {
-		top = f32(ui_px(g, 18))
+		top = f32(ui_px(g, 14))
 	} else if settings_text_scale(g) >= 1.25 {
-		top = f32(ui_px(g, 24))
+		top = f32(ui_px(g, 20))
 	}
 	headline_gap := f32(ui_px(g, 4))
 	y := top
@@ -82,14 +66,6 @@ draw_title :: proc(g: ^Game) {
 	y += m.y + headline_gap
 
 	menu_size, menu_spacing := title_menu_metrics(g)
-	headline_bottom, menu_avail := title_menu_available_height(g)
-	gap := title_menu_gap(g)
-	block_h := title_menu_block_height(g, menu_size, menu_spacing, gap)
-	menu_clip_h := g.view.game_size.y - headline_bottom - f32(ui_px(g, 44))
-	clip_menu := block_h > menu_avail + 1
-	if clip_menu {
-		rl.BeginScissorMode(0, i32(headline_bottom), i32(g.view.game_size.x), i32(menu_clip_h))
-	}
 	for slot in 0 ..< title_menu_slot_count(g) {
 		item := title_menu_slot_item(g, slot)
 		label := title_menu_label(item, g)
@@ -100,10 +76,9 @@ draw_title :: proc(g: ^Game) {
 		}
 		ui_assets.draw_wood_button(btn, btn_bounds)
 		text_y := title_menu_slot_text_y(g, slot, menu_size, menu_spacing)
-		title_draw_centered(g, label, text_y, menu_size, menu_spacing, theme.TEXT_INK)
-	}
-	if clip_menu {
-		rl.EndScissorMode()
+		col, _ := title_menu_slot_grid(g, slot)
+		cx := title_menu_column_center_x(g, col)
+		title_draw_centered_at(g, label, cx, text_y, menu_size, menu_spacing, theme.TEXT_INK)
 	}
 	if !config.CAPTURE_MODE {
 		social.draw_row(assets.atlas(.Social), g.title.hovered_social, true, g.view.game_size, g.view.ui_scale)

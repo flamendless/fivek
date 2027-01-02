@@ -33,24 +33,18 @@ update_title :: proc(g: ^Game) {
 	}
 
 	if g.title.confirm_new_game {
+		unlock_web_audio_if_needed()
 		if nav_back_pressed() {
 			g.title.confirm_new_game = false
 			return
 		}
 		mouse := ui_mouse_game_pos(g)
 		clicked := rl.IsMouseButtonPressed(.LEFT)
-		menu_size, menu_spacing := title_menu_metrics(g)
-		for slot in 0 ..< title_menu_slot_count(g) {
-			item := title_menu_slot_item(g, slot)
-			if item != .New_Game {
-				continue
-			}
-			bounds := title_menu_slot_bounds(g, slot, menu_size, menu_spacing)
-			g.title.hovered_menu = slot
-			if rl.CheckCollisionPointRec(mouse, bounds) && (clicked || rl.IsKeyPressed(.ENTER)) {
-				title_menu_action(g, .New_Game)
-			}
-			break
+		slot := title_menu_slot_item_index(g, .New_Game)
+		bounds := title_confirm_new_game_bounds(g)
+		g.title.hovered_menu = slot
+		if rl.CheckCollisionPointRec(mouse, bounds) && (clicked || rl.IsKeyPressed(.ENTER)) {
+			title_menu_action(g, .New_Game)
 		}
 		return
 	}

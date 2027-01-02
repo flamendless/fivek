@@ -240,6 +240,24 @@ title_fx_spawn_points :: proc(
 	return start, end
 }
 
+title_fx_headline_keepout :: proc(g: ^Game) -> rl.Rectangle {
+	margin := f32(ui_px(g, 20))
+	art := title_headline_art_rect(g)
+	return {art.x - margin, art.y - margin, art.width + margin * 2, art.height + margin * 2}
+}
+
+title_fx_path_blocked :: proc(g: ^Game, a, b: rl.Vector2) -> bool {
+	head := title_fx_headline_keepout(g)
+	ver := title_fx_version_keepout(g)
+	if title_fx_segment_hits_rect(a, b, head) {
+		return true
+	}
+	if ver.width > 0 && title_fx_segment_hits_rect(a, b, ver) {
+		return true
+	}
+	return false
+}
+
 title_fx_version_keepout :: proc(g: ^Game) -> rl.Rectangle {
 	when config.CAPTURE_MODE {
 		return {}
@@ -292,15 +310,14 @@ title_fx_spawn_one_fish :: proc(g: ^Game) -> bool {
 	edges := [4]Title_Fx_Edge{.Left, .Right, .Top, .Bottom}
 	edge := edges[rand.int_max(len(edges))]
 	start, end := title_fx_spawn_points(g, edge)
-	keepout := title_fx_version_keepout(g)
-	for attempt in 0 ..< 12 {
-		if keepout.width <= 0 || !title_fx_segment_hits_rect(start, end, keepout) {
+	for attempt in 0 ..< 16 {
+		if !title_fx_path_blocked(g, start, end) {
 			break
 		}
 		edge = edges[(int(edge) + attempt + 1) % len(edges)]
 		start, end = title_fx_spawn_points(g, edge)
 	}
-	if keepout.width > 0 && title_fx_segment_hits_rect(start, end, keepout) {
+	if title_fx_path_blocked(g, start, end) {
 		return false
 	}
 	path_len := max(rl.Vector2Distance(start, end), 1.0)
@@ -482,6 +499,12 @@ title_fx_update :: proc(g: ^Game, dt: f32, frozen: bool) {
 		}
 		pos := title_fx_fish_pos(f)
 		fish_r := f.draw_size * 0.5
+		keep_head := title_fx_headline_keepout(g)
+		keep_ver := title_fx_version_keepout(g)
+		if title_fx_point_in_rect(pos, keep_head) || (keep_ver.width > 0 && title_fx_point_in_rect(pos, keep_ver)) {
+			title_fx_destroy_fish(g, i, "keepout")
+			continue
+		}
 
 		if rl.Vector2Distance(pos, mouse) <= fish_r + bread_r {
 			title_fx_randomize_bread(g, "catch")

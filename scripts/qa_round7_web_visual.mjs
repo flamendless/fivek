@@ -44,6 +44,9 @@ const server = http.createServer((req, res) => {
 await new Promise((resolve) => server.listen(port, "127.0.0.1", resolve));
 const baseUrl = `http://127.0.0.1:${port}/index.html`;
 
+const SAVE_B64 = fs.readFileSync(path.join(root, "save_autotest.bin")).toString("base64");
+const INTRO_PREFS_B64 = "ZmxhbTgBAQ=="; // magic flam8 + seen=1 + tutorial_seen=1
+
 function settingsJson(scale) {
 	return JSON.stringify({
 		mute: false,
@@ -62,20 +65,28 @@ const page = await browser.newPage();
 
 for (const scale of scales) {
 	await page.goto(baseUrl, { waitUntil: "networkidle", timeout: 120000 });
-	await page.evaluate((s) => localStorage.setItem("fivek:settings_v1", s), settingsJson(scale));
+	await page.evaluate(
+		({ settings, intro, saveB64 }) => {
+			localStorage.setItem("fivek:settings_v1", settings);
+			localStorage.setItem("fivek:intro_prefs", intro);
+			if (saveB64) {
+				localStorage.setItem("fivek:save_fivek.bin", saveB64);
+			}
+		},
+		{ settings: settingsJson(scale), intro: INTRO_PREFS_B64, saveB64: SAVE_B64 },
+	);
 	await page.reload({ waitUntil: "networkidle" });
 	await page.waitForFunction(() => typeof Module !== "undefined" && Module.canvas, null, {
 		timeout: 120000,
 	});
 	const canvas = page.locator("canvas").first();
 	await canvas.focus();
-	await page.waitForTimeout(1200);
+	await page.waitForTimeout(800);
 	await page.keyboard.press("Enter");
-	await page.waitForTimeout(4500);
-	await page.screenshot({ path: path.join(outDir, `disclaimer_scale_${scale}.png`) });
-	await canvas.focus();
-	await canvas.click({ position: { x: 480, y: 270 } });
 	await page.waitForTimeout(1200);
+	await page.screenshot({ path: path.join(outDir, `disclaimer_scale_${scale}.png`) });
+	await page.keyboard.press("Enter");
+	await page.waitForTimeout(1400);
 	await page.screenshot({ path: path.join(outDir, `title_scale_${scale}.png`) });
 
 	const box = await canvas.boundingBox();

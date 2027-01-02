@@ -18,6 +18,9 @@ build_one() {
 run_shot() {
   local scale="$1"
   local state="$2"
+  if [[ "${state}" == "title" && -f "${ROOT}/save_autotest.bin" ]]; then
+    cp -f "${ROOT}/save_autotest.bin" "${ROOT}/save_fivek.bin"
+  fi
   build_one "${scale}" "${state}"
   if command -v xvfb-run >/dev/null 2>&1; then
     xvfb-run -a -s "-screen 0 960x540x24" timeout 15 "${OUT}" || true

@@ -44,6 +44,7 @@ disclaimer_finish :: proc(g: ^Game) {
 }
 
 update_disclaimer :: proc(g: ^Game) {
+	unlock_web_audio_if_needed()
 	dt := rl.GetFrameTime()
 	g.disclaimer.elapsed += dt
 
@@ -108,7 +109,7 @@ disclaimer_wrap_into :: proc(
 		disclaimer_append_words(&trial, &tn, word, tn > 0)
 		trial[tn] = 0
 		tw := rl.MeasureTextEx(font, cstring(raw_data(trial[:])), font_size, spacing).x
-		if tw > max_w * 0.76 && n > 0 {
+		if tw > max_w && n > 0 {
 			chunk[n] = 0
 			push_line(chunk[:], n, lines, line_count, owned)
 			n = 0
@@ -141,8 +142,9 @@ draw_disclaimer_continue_hint :: proc(g: ^Game) {
 draw_disclaimer :: proc(g: ^Game) {
 	char_spacing := f32(ui_px(g, 2))
 	line_gap := f32(ui_px(g, 10))
-	side := f32(ui_px(g, 32))
-	max_w := g.view.game_size.x - side * 2 - f32(title_text_outline_px(g)) * 4
+	side := f32(ui_px(g, 36))
+	outline := f32(title_text_outline_px(g))
+	max_w := g.view.game_size.x - side*2 - outline*4
 	hint_reserve := f32(ui_px(g, 48))
 	avail_h := g.view.game_size.y - hint_reserve
 
@@ -169,7 +171,7 @@ draw_disclaimer :: proc(g: ^Game) {
 		fits_w := true
 		for i in 0 ..< line_count {
 			lw := rl.MeasureTextEx(title_ui_font(g), lines[i], body, char_spacing).x
-			if lw > max_w * 0.76 {
+			if lw+outline*2 > max_w {
 				fits_w = false
 				break
 			}

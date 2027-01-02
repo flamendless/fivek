@@ -357,10 +357,7 @@ draw_title_settings_overlay :: proc(g: ^Game) {
 		clip_top := settings_content_top_base(g)
 		nav := nav_button_bounds(g, "Back")
 		clip_bottom := nav.y - f32(ui_px(g, 4))
-		clip_h := clip_bottom - clip_top
-		if clip_h < f32(ui_px(g, 120)) {
-			clip_h = g.view.game_size.y - clip_top - f32(ui_px(g, 56))
-		}
+		clip_h := max(clip_bottom-clip_top, g.view.game_size.y-clip_top-f32(ui_px(g, 56)))
 		rl.BeginScissorMode(0, i32(clip_top), i32(g.view.game_size.x), i32(clip_h))
 		switch g.title.settings_tab {
 		case .General:
