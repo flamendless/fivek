@@ -43,7 +43,7 @@ save_action_label :: proc(action: int) -> cstring {
 trigger_save_import_file :: proc(g: ^Game) {
 	when ODIN_OS == .JS {
 		web_trigger_save_file_import()
-		settings_flash_notice(g, "Choose a .b64 save file")
+		settings_flash_notice(g, "Choose a save text file")
 	} else {
 		perform_save_import_native_file(g)
 	}
@@ -130,14 +130,14 @@ draw_save_import_overlay :: proc(g: ^Game) {
 	rl.DrawRectangle(0, 0, i32(g.view.game_size.x), i32(g.view.game_size.y), theme.OVERLAY_SCRIM_180)
 	title_draw_centered(
 		g,
-		"Import save (base64)",
+		"Import save text",
 		g.view.game_size.y*0.5 - f32(ui_px(g, 80)),
 		title_font_size(g, 22),
 		title_char_spacing(g, 1),
 		rl.WHITE,
 	)
 	font := ui_font(g, 12)
-	status: cstring = "Paste with Ctrl+V · Backspace edits · Ctrl+Enter applies"
+	status: cstring = "Paste with Ctrl+V, Backspace edits, Ctrl+Enter applies"
 	rl.DrawText(status, ui_px(g, 24), i32(g.view.game_size.y*0.5-f32(ui_px(g, 48))), font, rl.GRAY)
 	len_line := fmt.ctprintf("%d characters loaded", g.title.import_buf_len)
 	rl.DrawText(len_line, ui_px(g, 24), i32(g.view.game_size.y*0.5-f32(ui_px(g, 32))), font, rl.LIGHTGRAY)
@@ -196,7 +196,7 @@ draw_title_settings_save :: proc(g: ^Game) {
 	when ODIN_OS == .JS {
 		hint = "Export downloads fivek_save_export.b64 and copies to clipboard"
 	} else {
-		hint = "Export writes fivek_save_export.b64 · drop import as fivek_import.b64"
+		hint = "Export writes save file; drop import text as fivek_import.txt"
 	}
 	hy := settings_save_action_y(g, 3)
 	rl.DrawText(hint, ui_px(g, 20), i32(hy), font, rl.LIGHTGRAY)

@@ -7,7 +7,7 @@ draw_title_new_game_confirm :: proc(g: ^Game) {
 	rl.DrawRectangle(0, 0, i32(g.view.game_size.x), i32(g.view.game_size.y), theme.OVERLAY_SCRIM_180)
 	font := ui_font(g, 18)
 	line1: cstring = "Replace your saved run?"
-	line2: cstring = "Click New Game again to confirm, or Back."
+	line2: cstring = "Click New Game again or press Enter. Esc cancels."
 	draw_save_confirm_line(g, line1, font, f32(ui_px(g, 120)))
 	draw_save_confirm_line(g, line2, ui_font(g, 14), f32(ui_px(g, 148)))
 }

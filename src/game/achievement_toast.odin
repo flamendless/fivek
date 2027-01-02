@@ -50,7 +50,11 @@ achievement_toast_slot_step :: proc(g: ^Game, title, desc: cstring) -> f32 {
 }
 
 achievement_toast_top_y :: proc(g: ^Game) -> f32 {
-	return f32(ui_px(g, 16))
+	top := f32(ui_px(g, 16))
+	if g.mode == .Title {
+		top = f32(ui_px(g, 88))
+	}
+	return top
 }
 
 achievement_toast_layout_y :: proc(g: ^Game, index: int, step: f32) -> f32 {

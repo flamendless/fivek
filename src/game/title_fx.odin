@@ -470,7 +470,7 @@ title_fx_update :: proc(g: ^Game, dt: f32, frozen: bool) {
 }
 
 draw_menu_ambient_fx :: proc(g: ^Game) {
-	if g.mode == .Disclaimer || g.mode == .Credits || g.mode == .Tutorial {
+	if g.mode == .Disclaimer || g.mode == .Credits || g.mode == .Tutorial || g.mode == .Achievements {
 		return
 	}
 	if g.title.settings_open || g.title.confirm_new_game {
@@ -517,7 +517,7 @@ bread_pointer_suppressed :: proc(g: ^Game) -> bool {
 	if g.mode == .Goodbye || g.mode == .Splash || g.mode == .Disclaimer {
 		return true
 	}
-	if g.title.settings_open {
+	if g.title.settings_open || g.title.confirm_new_game {
 		return true
 	}
 	return (g.mode == .Playing && g.run.paused) || g.mode == .Tutorial

@@ -144,7 +144,7 @@ settings_slider_row_y :: proc(g: ^Game, slider: int) -> f32 {
 }
 
 title_settings_credits_bounds :: proc(g: ^Game) -> rl.Rectangle {
-	y := settings_slider_row_y(g, SETTINGS_SLIDER_COUNT) + f32(ui_px(g, 12))
+	y := settings_slider_row_y(g, SETTINGS_SLIDER_COUNT) + f32(ui_px(g, 28))
 	return title_menu_button_bounds(
 		g,
 		SETTINGS_CREDITS_LABEL,
@@ -359,6 +359,8 @@ draw_title_settings_overlay :: proc(g: ^Game) {
 			draw_title_settings_save(g)
 		}
 	}
-	draw_settings_notice(g)
+	if g.title.settings_tab != .Keys || g.title.key_remap_waiting == .None {
+		draw_settings_notice(g)
+	}
 	draw_nav_button(g, "Back")
 }

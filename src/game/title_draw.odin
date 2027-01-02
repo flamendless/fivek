@@ -21,7 +21,7 @@ draw_title :: proc(g: ^Game) {
 	headline_spacing := title_char_spacing(g, 1)
 	menu_size := title_font_size(g, 20)
 	menu_spacing := title_char_spacing(g, 1)
-	menu_step := f32(ui_px(g, 28))
+	menu_step := f32(ui_px(g, 28)) * settings_text_scale(g)
 
 	rl.BeginMode2D(g.cameras.ui_camera)
 
@@ -53,20 +53,27 @@ draw_title :: proc(g: ^Game) {
 	m = title_measure_default(g, TITLE_HEADLINE_SUFFIX, TITLE_HEADLINE_SUFFIX_FONT_DESIGN)
 	y += m.y + headline_gap
 
-	if !g.title.confirm_new_game {
-		_, menu_y := title_menu_layout(g, menu_size, menu_spacing, menu_step)
-		for slot in 0 ..< title_menu_slot_count(g) {
-			item := title_menu_slot_item(g, slot)
-			label := title_menu_label(item, g)
-			btn_bounds := title_menu_button_bounds(g, label, menu_y, menu_size, menu_spacing)
-			btn: assets.Cozy_Button = .Normal
-			if g.title.hovered_menu == slot {
-				btn = rl.IsMouseButtonDown(.LEFT) ? .Pressed : .Hover
-			}
-			ui_assets.draw_wood_button(btn, btn_bounds)
-			title_draw_centered(g, label, menu_y, menu_size, menu_spacing, theme.TEXT_INK)
+	_, menu_y := title_menu_layout(g, menu_size, menu_spacing, menu_step)
+	for slot in 0 ..< title_menu_slot_count(g) {
+		item := title_menu_slot_item(g, slot)
+		if g.title.confirm_new_game && item != .New_Game {
 			menu_y += menu_step
+			continue
 		}
+		label := title_menu_label(item, g)
+		btn_bounds := title_menu_button_bounds(g, label, menu_y, menu_size, menu_spacing)
+		btn: assets.Cozy_Button = .Normal
+		if g.title.hovered_menu == slot {
+			btn = rl.IsMouseButtonDown(.LEFT) ? .Pressed : .Hover
+		}
+		ui_assets.draw_wood_button(btn, btn_bounds)
+		title_draw_centered(g, label, menu_y, menu_size, menu_spacing, theme.TEXT_INK)
+		menu_y += menu_step
+		if g.title.confirm_new_game {
+			break
+		}
+	}
+	if !g.title.confirm_new_game && !config.CAPTURE_MODE {
 		social.draw_row(assets.atlas(.Social), g.title.hovered_social, true, g.view.game_size, g.view.ui_scale)
 	}
 	if g.title.confirm_new_game {
@@ -76,7 +83,7 @@ draw_title :: proc(g: ^Game) {
 		draw_save_notice_banner(g)
 	}
 
-	when !config.IS_DEBUG {
+	when !config.IS_DEBUG && !config.CAPTURE_MODE {
 		ver := fmt.ctprintf("build: v%s", g.defs.version)
 		ver_m := title_measure_default(g, ver, TITLE_VERSION_FONT_DESIGN)
 		ver_pad := f32(ui_px(g, 8))

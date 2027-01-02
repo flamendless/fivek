@@ -68,7 +68,7 @@ build_autotest_full() {
 }
 
 capture_itch() {
-	build_game -define:CAPTURE_MODE=true -define:START_STATE=title
+	build_game -define:CAPTURE_MODE=true -define:CAPTURE_ITCH=true -define:START_STATE=title
 	mkdir -p docs/itch/screenshots
 	if command -v xvfb-run >/dev/null 2>&1; then
 		xvfb-run -a -s "-screen 0 960x540x24" "${OUT_GAME}"
@@ -77,7 +77,12 @@ capture_itch() {
 		"${OUT_GAME}"
 	fi
 	if [[ -f docs/itch/screenshots/01-title.png ]]; then
-		cp -f docs/itch/screenshots/01-title.png docs/itch/cover.png
+		if command -v ffmpeg >/dev/null 2>&1; then
+			ffmpeg -y -loglevel error -i docs/itch/screenshots/01-title.png \
+				-vf "scale=630:500:force_original_aspect_ratio=increase,crop=630:500" docs/itch/cover.png
+		else
+			cp -f docs/itch/screenshots/01-title.png docs/itch/cover.png
+		fi
 	fi
 	if command -v ffmpeg >/dev/null 2>&1; then
 		ffmpeg -y -loglevel error -framerate 1 -pattern_type glob -i 'docs/itch/screenshots/*.png' \

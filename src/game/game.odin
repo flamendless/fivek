@@ -216,6 +216,7 @@ update :: proc(g: ^Game) {
 	}
 	toggle_dev_panel(g)
 	tick_display(g)
+	tick_fullscreen_escape(g)
 	tick_web_page_visibility(g)
 	tick_ui_pointer(g)
 	when config.CAPTURE_MODE {

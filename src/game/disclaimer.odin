@@ -6,10 +6,11 @@ import "../theme"
 DISCLAIMER_CONTINUE_DELAY: f32 = 4.0
 DISCLAIMER_SKIP_DELAY: f32 = 1.0
 
-DISCLAIMER_LINES: [4]cstring = {
+DISCLAIMER_LINES: [5]cstring = {
 	"Inspired by a biblical story, faithfully adapted with care.",
-	"Gameplay may add imagined scenes and details to bring",
-	"the account to life. The core story remains honored.",
+	"Gameplay may add imagined scenes and details",
+	"to bring the account to life.",
+	"The core story remains honored.",
 	"We mean no offense or misinformation toward Scripture.",
 }
 
@@ -47,7 +48,18 @@ update_disclaimer :: proc(g: ^Game) {
 }
 
 draw_disclaimer_line :: proc(g: ^Game, text: cstring, y: f32, font_size: f32, spacing: f32) {
-	title_draw_centered_outlined(g, text, y, font_size, spacing, rl.WHITE, rl.BLACK)
+	side := f32(ui_px(g, 28))
+	font := title_ui_font(g)
+	max_w := g.view.game_size.x - side * 2
+	w := rl.MeasureTextEx(font, text, font_size, spacing).x
+	x := (g.view.game_size.x - w) * 0.5
+	if x < side {
+		x = side
+	}
+	if x+w > g.view.game_size.x - side {
+		x = g.view.game_size.x - side - w
+	}
+	title_draw_text_outlined(font, text, {x, y}, font_size, spacing, title_text_outline_px(g), rl.WHITE, rl.BLACK)
 }
 
 draw_disclaimer_continue_hint :: proc(g: ^Game) {

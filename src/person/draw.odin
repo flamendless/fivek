@@ -256,5 +256,8 @@ draw_people :: proc(p: ^People, view: rl.Rectangle) {
 }
 
 draw_person_outline :: proc(p: ^People, i: int, color: rl.Color) {
+	if p == nil || i < 0 || i >= len(p.rows) {
+		return
+	}
 	draw_rect_outline(person_rect_at(p, i), color)
 }

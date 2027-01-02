@@ -120,7 +120,7 @@ draw_title_settings_keys :: proc(g: ^Game) {
 		prompt_y := settings_key_row_y(g, KEY_ROW_COUNT)
 		title_draw_centered(
 			g,
-			"Listening for input…",
+			"Listening for input...",
 			prompt_y,
 			title_font_size(g, 18),
 			title_char_spacing(g, 1),

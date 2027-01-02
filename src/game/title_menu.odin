@@ -1,6 +1,7 @@
 package game
 
 import rl "vendor:raylib"
+import "../config"
 import "../social"
 
 update_title :: proc(g: ^Game) {
@@ -33,6 +34,27 @@ update_title :: proc(g: ^Game) {
 	if g.title.confirm_new_game {
 		if nav_back_pressed() {
 			g.title.confirm_new_game = false
+			return
+		}
+		mouse := ui_mouse_game_pos(g)
+		clicked := rl.IsMouseButtonPressed(.LEFT)
+		menu_size := title_font_size(g, 20)
+		menu_spacing := title_char_spacing(g, 1)
+		menu_step := f32(ui_px(g, 28)) * settings_text_scale(g)
+		_, menu_y := title_menu_layout(g, menu_size, menu_spacing, menu_step)
+		for slot in 0 ..< title_menu_slot_count(g) {
+			item := title_menu_slot_item(g, slot)
+			if item != .New_Game {
+				menu_y += menu_step
+				continue
+			}
+			label := title_menu_label(item, g)
+			bounds := title_menu_button_bounds(g, label, menu_y, menu_size, menu_spacing)
+			g.title.hovered_menu = slot
+			if clicked || rl.IsKeyPressed(.ENTER) {
+				title_menu_action(g, .New_Game)
+			}
+			break
 		}
 		return
 	}
@@ -48,7 +70,7 @@ update_title :: proc(g: ^Game) {
 
 	menu_size := title_font_size(g, 20)
 	menu_spacing := title_char_spacing(g, 1)
-	menu_step := f32(ui_px(g, 28))
+	menu_step := f32(ui_px(g, 28)) * settings_text_scale(g)
 	_, menu_y := title_menu_layout(g, menu_size, menu_spacing, menu_step)
 
 	for slot in 0 ..< title_menu_slot_count(g) {
@@ -113,7 +135,7 @@ title_menu_label :: proc(item: Title_Menu, g: ^Game) -> cstring {
 	case .Credits:
 		return "Credits"
 	case .Exit:
-		when ODIN_OS == .JS {
+		when ODIN_OS == .JS || config.CAPTURE_MODE {
 			return "Thanks for playing"
 		}
 		return "Exit"
@@ -131,7 +153,12 @@ title_menu_layout :: proc(
 	top := f32(ui_px(g, 32))
 	y := title_advance_headline_y(g, top)
 	headline_bottom = y
-	menu_y = y + f32(ui_px(g, 20))
+	menu_pad := f32(ui_px(g, 20))
+	scale := settings_text_scale(g)
+	if scale > 1.0 {
+		menu_pad += f32(ui_px(g, 8)) * (scale - 1.0)
+	}
+	menu_y = y + menu_pad
 	return headline_bottom, menu_y
 }
 

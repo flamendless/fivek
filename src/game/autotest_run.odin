@@ -57,12 +57,14 @@ run_autotest :: proc() -> int {
 		fmt.printf("PASS seed=%d served=%d/%d frames=%d\n", seed_out, served, total, frames)
 	} else {
 		fmt.printf(
-			"FAIL seed=%d served=%d/%d frames=%d timeout=%v\n",
+			"FAIL seed=%d served=%d/%d frames=%d timeout=%v mode=%v epilogue_sub=%v\n",
 			seed_out,
 			served,
 			total,
 			frames,
 			failed,
+			g.mode,
+			g.epilogue.sub,
 		)
 	}
 	close(g)

@@ -33,9 +33,9 @@ perform_save_import_from_buffer :: proc(g: ^Game) {
 	if import_save_base64(g, text) {
 		g.title.save_import_open = false
 		g.title.import_buf_len = 0
-		settings_flash_notice(g, "Save imported — use Continue on title")
+		settings_flash_notice(g, "Save imported - use Continue on title")
 	} else {
-		settings_flash_notice(g, "Import failed — check the save text")
+		settings_flash_notice(g, "Import failed - check the save text")
 	}
 }
 

@@ -2,6 +2,7 @@
 
 IS_DEBUG :: #config(DEBUG, false)
 CAPTURE_MODE :: #config(CAPTURE_MODE, false)
+CAPTURE_ITCH :: #config(CAPTURE_ITCH, false)
 IS_AUTOTEST :: #config(AUTOTEST, false)
 AUTOTEST_SKIP_EPILOGUE :: #config(AUTOTEST_SKIP_EPILOGUE, true)
 START_STATE :: #config(START_STATE, "")

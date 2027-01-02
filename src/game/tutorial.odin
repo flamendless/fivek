@@ -303,5 +303,5 @@ draw_bottom_center_hint_offset :: proc(g: ^Game, msg: cstring, bottom_pad: i32) 
 	w := rl.MeasureText(msg, font)
 	x := (i32(g.view.game_size.x) - w) / 2
 	y: i32 = i32(g.view.game_size.y) - font - bottom_pad
-	rl.DrawText(msg, x, y, font, rl.RED)
+	title_draw_centered_outlined(g, msg, f32(y), f32(font), title_char_spacing(g, 1), rl.WHITE, rl.BLACK)
 }
