@@ -45,7 +45,7 @@ when config.IS_AUTOTEST {
 		log.info("loading gameplay assets")
 		assets.load_gameplay()
 
-		when config.IS_DEBUG {
+		when config.IS_DEBUG || config.QA_VISUAL {
 			game.apply_launch_state(g)
 		}
 		game.loop(g)

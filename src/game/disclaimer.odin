@@ -7,12 +7,14 @@ import "../theme"
 DISCLAIMER_CONTINUE_DELAY: f32 = 4.0
 DISCLAIMER_SKIP_DELAY: f32 = 1.0
 
-DISCLAIMER_LINES: [5]cstring = {
-	"Inspired by a biblical story, faithfully adapted with care.",
+DISCLAIMER_LINES: [7]cstring = {
+	"Inspired by a biblical story,",
+	"faithfully adapted with care.",
 	"Gameplay may add imagined scenes and details",
 	"to bring the account to life.",
 	"The core story remains honored.",
-	"We mean no offense or misinformation toward Scripture.",
+	"We mean no offense or misinformation",
+	"toward Scripture.",
 }
 
 DISCLAIMER_MAX_RENDER_LINES :: 16
@@ -83,41 +85,40 @@ disclaimer_wrap_into :: proc(
 	if len(words) == 0 {
 		return
 	}
-	start := 0
-	for i in 0 ..= len(words) {
-		if i <= start {
-			continue
+	push_line :: proc(
+		buf: []u8,
+		n: int,
+		lines: ^[DISCLAIMER_MAX_RENDER_LINES]cstring,
+		line_count: ^int,
+		owned: ^[DISCLAIMER_MAX_RENDER_LINES]bool,
+	) {
+		if n <= 0 || line_count^ >= DISCLAIMER_MAX_RENDER_LINES {
+			return
 		}
-		chunk: [256]u8
-		n := 0
-		for w in start ..< i {
-			disclaimer_append_words(&chunk, &n, words[w], w > start)
-		}
-		chunk[n] = 0
-		line := cstring(raw_data(chunk[:]))
-		w := rl.MeasureTextEx(font, line, font_size, spacing).x
-		if w > max_w && i > start + 1 {
-			chunk = {}
-			n = 0
-			for w in start ..< i - 1 {
-				disclaimer_append_words(&chunk, &n, words[w], w > start)
-			}
+		lines[line_count^] = strings.clone_to_cstring(string(buf[:n]))
+		owned[line_count^] = true
+		line_count^ += 1
+	}
+
+	chunk: [256]u8
+	n := 0
+	for word in words {
+		trial: [256]u8
+		tn := n
+		disclaimer_append_words(&trial, &tn, word, tn > 0)
+		trial[tn] = 0
+		tw := rl.MeasureTextEx(font, cstring(raw_data(trial[:])), font_size, spacing).x
+		if tw > max_w * 0.76 && n > 0 {
 			chunk[n] = 0
-			if line_count^ < DISCLAIMER_MAX_RENDER_LINES {
-				lines[line_count^] = strings.clone_to_cstring(string(chunk[:n]))
-				owned[line_count^] = true
-				line_count^ += 1
-			}
-			start = i - 1
-			continue
+			push_line(chunk[:], n, lines, line_count, owned)
+			n = 0
+			disclaimer_append_words(&chunk, &n, word, false)
+		} else {
+			disclaimer_append_words(&chunk, &n, word, n > 0)
 		}
-		if i == len(words) && n > 0 {
-			if line_count^ < DISCLAIMER_MAX_RENDER_LINES {
-				lines[line_count^] = strings.clone_to_cstring(string(chunk[:n]))
-				owned[line_count^] = true
-				line_count^ += 1
-			}
-		}
+	}
+	if n > 0 {
+		push_line(chunk[:], n, lines, line_count, owned)
 	}
 }
 
@@ -138,23 +139,50 @@ draw_disclaimer_continue_hint :: proc(g: ^Game) {
 }
 
 draw_disclaimer :: proc(g: ^Game) {
-	body := f32(ui_font(g, 18))
 	char_spacing := f32(ui_px(g, 2))
 	line_gap := f32(ui_px(g, 10))
 	side := f32(ui_px(g, 32))
-	max_w := g.view.game_size.x - side * 2
+	max_w := g.view.game_size.x - side * 2 - f32(title_text_outline_px(g)) * 4
+	hint_reserve := f32(ui_px(g, 48))
+	avail_h := g.view.game_size.y - hint_reserve
 
+	body_design := 16.0 / settings_text_scale(g)
+	body := f32(ui_font(g, i32(max(10.0, body_design))))
 	lines: [DISCLAIMER_MAX_RENDER_LINES]cstring
 	owned: [DISCLAIMER_MAX_RENDER_LINES]bool
 	line_count := 0
+	for _ in 0 ..< 12 {
+		line_count = 0
+		for i in 0 ..< DISCLAIMER_MAX_RENDER_LINES {
+			if owned[i] {
+				delete(lines[i])
+				owned[i] = false
+			}
+		}
+		for src in DISCLAIMER_LINES {
+			disclaimer_wrap_into(g, src, body, char_spacing, max_w, &lines, &line_count, &owned)
+		}
+		if line_count == 0 {
+			return
+		}
+		block_h := f32(line_count) * body + f32(line_count - 1) * line_gap
+		fits_w := true
+		for i in 0 ..< line_count {
+			lw := rl.MeasureTextEx(title_ui_font(g), lines[i], body, char_spacing).x
+			if lw > max_w * 0.76 {
+				fits_w = false
+				break
+			}
+		}
+		if block_h <= avail_h && fits_w {
+			break
+		}
+		body = max(f32(ui_font(g, 11)), body * 0.9)
+	}
 	defer for i in 0 ..< DISCLAIMER_MAX_RENDER_LINES {
 		if owned[i] {
 			delete(lines[i])
 		}
-	}
-
-	for src in DISCLAIMER_LINES {
-		disclaimer_wrap_into(g, src, body, char_spacing, max_w, &lines, &line_count, &owned)
 	}
 	if line_count == 0 {
 		return

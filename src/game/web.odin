@@ -65,7 +65,6 @@ web_start :: proc() {
 
 	log.info("loading boot assets")
 	assets.load_boot()
-	audio_init()
 
 	log.info("loading title assets")
 	load_title_assets(web.game)
@@ -73,7 +72,7 @@ web_start :: proc() {
 	log.info("loading gameplay assets")
 	assets.load_gameplay()
 
-	when config.IS_DEBUG {
+	when config.IS_DEBUG || config.QA_VISUAL {
 		apply_launch_state(web.game)
 	}
 

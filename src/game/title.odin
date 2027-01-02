@@ -250,14 +250,35 @@ title_draw_centered_default_outlined :: proc(
 	title_draw_text_outlined(font, text, {x, y}, size, spacing, title_text_outline_px(g), fill, outline)
 }
 
+title_headline_sholom_design :: proc(g: ^Game) -> f32 {
+	if settings_text_scale(g) >= 1.45 {
+		return 20
+	}
+	if settings_text_scale(g) >= 1.25 {
+		return 23
+	}
+	return 28
+}
+
+title_headline_suffix_design :: proc(g: ^Game) -> f32 {
+	if settings_text_scale(g) >= 1.45 {
+		return TITLE_HEADLINE_SUFFIX_FONT_DESIGN - 4
+	}
+	if settings_text_scale(g) >= 1.25 {
+		return TITLE_HEADLINE_SUFFIX_FONT_DESIGN - 2
+	}
+	return TITLE_HEADLINE_SUFFIX_FONT_DESIGN
+}
+
 title_advance_headline_y :: proc(g: ^Game, start_y: f32) -> f32 {
-	headline_size := title_font_size(g, 28)
+	headline_size := title_font_size(g, title_headline_sholom_design(g))
 	headline_spacing := title_char_spacing(g, 1)
 	headline_gap := f32(ui_px(g, 4))
 	y := start_y
 	m := title_measure(g, TITLE_HEADLINE_SHOLOM, headline_size, headline_spacing)
 	y += m.y + headline_gap
-	m = title_measure_default(g, TITLE_HEADLINE_SUFFIX, TITLE_HEADLINE_SUFFIX_FONT_DESIGN)
+	suffix_design := title_headline_suffix_design(g)
+	m = title_measure_default(g, TITLE_HEADLINE_SUFFIX, i32(suffix_design))
 	y += m.y + headline_gap
 	return y
 }

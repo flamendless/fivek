@@ -143,6 +143,9 @@ draw_playing_stamina_bar :: proc(g: ^Game, mods: player.Player_Modifiers) {
 }
 
 draw_playing_overlay :: proc(g: ^Game) {
+	when config.CAPTURE_MODE {
+		return
+	}
 	served := person.count_served(g.scene.people)
 	available := person.run_stats_available(g.run.run_stats, g.run.stats_pledged)
 	stat_font := ui_font(g, PLAYING_HUD_FONT_DESIGN)
@@ -161,6 +164,7 @@ draw_playing_overlay :: proc(g: ^Game) {
 	coin_label := fmt.ctprintf("%d", g.run.coins)
 	inner_w: f32 = 0
 	inner_w = max(inner_w, playing_hud_row_width_gap(stat_font, icon_size, .People, served_label, UI_ICON_TEXT_GAP_WIDE))
+	inner_w += f32(ui_px(g, 6))
 	inner_w = max(inner_w, playing_hud_row_width(stat_font, icon_size, .Fish, fish_label))
 	inner_w = max(inner_w, playing_hud_row_width(stat_font, icon_size, .Bread, bread_label))
 	inner_w = max(inner_w, playing_hud_row_width(stat_font, icon_size, .Coin, coin_label))
@@ -182,7 +186,7 @@ draw_playing_overlay :: proc(g: ^Game) {
 			stat_font,
 			icon_size,
 			.People,
-			fmt.ctprintf(" %d / %d", served, goal_pop),
+			fmt.ctprintf("%d / %d", served, goal_pop),
 			theme.TEXT_INK,
 			UI_ICON_TEXT_GAP_WIDE + 4,
 		)

@@ -142,17 +142,7 @@ addToLibrary({
 		return lengthBytesUTF8(e);
 	},
   web_audio_unlock: function() {
-		if (window.__fivekAudioUnlocked) {
-			return;
-		}
 		window.__fivekAudioUnlocked = true;
-		try {
-			var ctx = window.AudioContext || window.webkitAudioContext;
-			if (ctx) {
-				var ac = new ctx();
-				ac.resume();
-			}
-		} catch (e) {}
 	},
 
   web_set_system_cursor_visible: function(visible) {

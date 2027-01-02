@@ -85,7 +85,11 @@ capture_itch() {
 			local font="${ROOT}/assets/fonts/sholom/Sholom-Yz3J4.ttf"
 			local vf="scale=1260:1000:force_original_aspect_ratio=increase,crop=900:560:180:200,scale=630:500"
 			if [[ -f "${font}" ]]; then
-				vf="${vf},drawtext=fontfile=${font}:text='Bread, Fish, Repeat 5000x':fontsize=34:fontcolor=white:borderw=2:bordercolor=black:x=(w-text_w)/2:y=h*0.08"
+				vf="${vf},drawtext=fontfile=${font}:text='Bread, Fish, Repeat':fontsize=36:fontcolor=white:borderw=3:bordercolor=black@0.85:shadowcolor=black@0.6:shadowx=2:shadowy=2:x=(w-text_w)/2:y=h*0.06"
+				sans="/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
+				if [[ -f "${sans}" ]]; then
+					vf="${vf},drawtext=fontfile=${sans}:text='5000x':fontsize=44:fontcolor=white:borderw=3:bordercolor=black@0.85:shadowcolor=black@0.6:shadowx=2:shadowy=2:x=(w-text_w)/2:y=h*0.06+44"
+				fi
 			fi
 			ffmpeg -y -loglevel error -i "${cover_src}" -vf "${vf}" docs/itch/cover.png
 		else

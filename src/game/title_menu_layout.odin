@@ -3,14 +3,27 @@ package game
 import rl "vendor:raylib"
 
 @(private = "file")
+title_menu_resolved_gap: f32
+
 title_menu_gap :: proc(g: ^Game) -> f32 {
+	if title_menu_resolved_gap > 0 {
+		return title_menu_resolved_gap
+	}
 	return f32(ui_px(g, 6))
 }
 
 title_menu_available_height :: proc(g: ^Game) -> (headline_bottom, available: f32) {
 	top := f32(ui_px(g, 32))
+	if settings_text_scale(g) >= 1.45 {
+		top = f32(ui_px(g, 18))
+	} else if settings_text_scale(g) >= 1.25 {
+		top = f32(ui_px(g, 24))
+	}
 	headline_bottom = title_advance_headline_y(g, top)
-	bottom_reserve := f32(ui_px(g, 52))
+	bottom_reserve := f32(ui_px(g, 56))
+	if settings_text_scale(g) >= 1.4 {
+		bottom_reserve = f32(ui_px(g, 62))
+	}
 	available = g.view.game_size.y - headline_bottom - bottom_reserve
 	if available < f32(ui_px(g, 80)) {
 		available = f32(ui_px(g, 80))
@@ -18,12 +31,11 @@ title_menu_available_height :: proc(g: ^Game) -> (headline_bottom, available: f3
 	return headline_bottom, available
 }
 
-title_menu_block_height :: proc(g: ^Game, menu_size, menu_spacing: f32) -> f32 {
+title_menu_block_height :: proc(g: ^Game, menu_size, menu_spacing, gap: f32) -> f32 {
 	n := title_menu_slot_count(g)
 	if n <= 0 {
 		return 0
 	}
-	gap := title_menu_gap(g)
 	total: f32
 	for slot in 0 ..< n {
 		item := title_menu_slot_item(g, slot)
@@ -39,46 +51,33 @@ title_menu_block_height :: proc(g: ^Game, menu_size, menu_spacing: f32) -> f32 {
 
 title_menu_resolve_font_size :: proc(g: ^Game, design: f32) -> (size: f32) {
 	spacing := title_char_spacing(g, 1)
-	size = title_font_size(g, design)
 	_, available := title_menu_available_height(g)
-	for _ in 0 ..< 12 {
-		if title_menu_block_height(g, size, spacing) <= available {
-			break
+	scale := settings_text_scale(g)
+	menu_design := design / scale
+	gap_steps := [6]i32{6, 5, 4, 3, 2, 1}
+	for step in gap_steps {
+		title_menu_resolved_gap = f32(ui_px(g, f32(step)))
+		size = title_font_size(g, menu_design)
+		for _ in 0 ..< 20 {
+			if title_menu_block_height(g, size, spacing, title_menu_resolved_gap) <= available {
+				return size
+			}
+			size = max(f32(ui_font(g, 10)), size * 0.84)
 		}
-		size = max(f32(ui_font(g, 13)), size * 0.88)
 	}
 	return size
 }
 
 title_menu_block_start_y :: proc(g: ^Game, menu_size, menu_spacing: f32) -> f32 {
 	headline_bottom, available := title_menu_available_height(g)
-	block_h := title_menu_block_height(g, menu_size, menu_spacing)
-	pad_top := f32(ui_px(g, 8))
+	gap := title_menu_gap(g)
+	block_h := title_menu_block_height(g, menu_size, menu_spacing, gap)
+	pad_top := f32(ui_px(g, 10))
 	start := headline_bottom + pad_top
 	if block_h < available {
 		start += (available - block_h) * 0.5
 	}
-	start -= g.title.menu_scroll
 	return start
-}
-
-title_menu_max_scroll :: proc(g: ^Game, menu_size, menu_spacing: f32) -> f32 {
-	_, available := title_menu_available_height(g)
-	block_h := title_menu_block_height(g, menu_size, menu_spacing)
-	return max(0, block_h - available)
-}
-
-tick_title_menu_scroll :: proc(g: ^Game, menu_size, menu_spacing: f32) {
-	if g.title.settings_open || g.title.confirm_new_game {
-		return
-	}
-	wheel := rl.GetMouseWheelMove()
-	if wheel == 0 {
-		return
-	}
-	max_s := title_menu_max_scroll(g, menu_size, menu_spacing)
-	g.title.menu_scroll -= wheel * f32(ui_px(g, 18))
-	g.title.menu_scroll = clamp(g.title.menu_scroll, 0, max_s)
 }
 
 title_menu_slot_text_y :: proc(g: ^Game, slot: int, menu_size, menu_spacing: f32) -> f32 {
@@ -101,6 +100,7 @@ title_menu_slot_bounds :: proc(g: ^Game, slot: int, menu_size, menu_spacing: f32
 }
 
 title_menu_metrics :: proc(g: ^Game) -> (menu_size, menu_spacing: f32) {
+	g.title.menu_scroll = 0
 	menu_size = title_menu_resolve_font_size(g, 20.0)
 	menu_spacing = title_char_spacing(g, 1)
 	return menu_size, menu_spacing

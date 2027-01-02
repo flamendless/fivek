@@ -180,38 +180,49 @@ roll_apostle_requirements :: proc(seed: u64, slot: int) -> Apostle_Requirements 
 		return out
 	}
 
-	two_req := apostle_rng_u32(&rng) % 2 == 0
-	tier := two_req ? Req_Tier.Low : Req_Tier.High
-	if slot <= 3 {
-		tier = .Low
-	} else if slot <= 6 && tier == .High {
-		tier = apostle_rng_u32(&rng) % 2 == 0 ? .High : .Low
-	}
-	n := two_req ? 2 : 1
+	n := apostle_rng_u32(&rng) % 3 == 0 ? 2 : 1
 	kinds := pick_distinct_kinds(&rng, n)
 	for i in 0 ..< n {
-		amount := roll_stat_amount(&rng, kinds[i], tier)
-		amount = soften_apostle_req_amount(amount, slot)
+		amount := apostle_progression_amount(&rng, slot, kinds[i])
 		out.reqs[i] = Apostle_Req{kind = kinds[i], amount = amount}
 	}
 	out.count = u8(n)
 	return out
 }
 
-soften_apostle_req_amount :: proc(amount: u32, slot: int) -> u32 {
-	if slot <= 1 {
-		return min(amount, 100)
+apostle_progression_span :: proc(slot: int) -> (lo, hi: u32) {
+	idx := max(1, slot)
+	lo = u32(14 + (idx - 1) * 6)
+	hi = lo + u32(10 + idx * 2)
+	if idx == 1 {
+		lo, hi = 15, 25
 	}
-	if slot <= 3 {
-		return min(amount, 140)
+	return lo, hi
+}
+
+apostle_progression_amount :: proc(r: ^Apostle_Rng, slot: int, kind: Stat_Kind) -> u32 {
+	base_lo, base_hi := apostle_progression_span(slot)
+	switch kind {
+	case .Total_Served, .Fed_Adults:
+		return roll_u32_inclusive(r, base_lo, base_hi)
+	case .Fish_Given, .Bread_Given:
+		lo := max(u32(6), base_lo / 3)
+		hi := max(lo + 4, base_hi / 2)
+		return roll_u32_inclusive(r, lo, hi)
+	case .Fed_Kids:
+		lo := base_lo + base_lo / 2
+		hi := base_hi + base_hi / 2
+		return roll_u32_inclusive(r, lo, hi)
+	case .Fed_Young:
+		lo := base_lo + base_lo / 3
+		hi := base_hi + base_hi / 3
+		return roll_u32_inclusive(r, lo, hi)
+	case .Distance_Walked:
+		lo := u32(1800 + slot * 700)
+		hi := u32(3200 + slot * 1100)
+		return roll_u32_inclusive(r, lo, hi)
 	}
-	if slot <= 5 {
-		return min(amount, 220)
-	}
-	if slot <= 8 {
-		return min(amount, 320)
-	}
-	return amount
+	return base_lo
 }
 
 apostle_reject_speech_text :: proc(p: ^People, apostle_idx: int) -> cstring {

@@ -66,7 +66,6 @@ update_title :: proc(g: ^Game) {
 	}
 
 	menu_size, menu_spacing := title_menu_metrics(g)
-	tick_title_menu_scroll(g, menu_size, menu_spacing)
 
 	for slot in 0 ..< title_menu_slot_count(g) {
 		bounds := title_menu_slot_bounds(g, slot, menu_size, menu_spacing)

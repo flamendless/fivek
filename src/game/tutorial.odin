@@ -42,13 +42,34 @@ tutorial_content_layout :: proc(
 	icon_size: f32,
 	ctrl_line_step: i32,
 ) {
-	heading_font = ui_font(g, 18)
-	body_font = ui_font(g, 14)
-	ctrl_font = ui_font(g, 14)
+	nav_reserve := f32(ui_px(g, 52))
+	avail_h := g.view.game_size.y - f32(ui_px(g, TUTORIAL_CONTENT_TOP_DESIGN)) - nav_reserve
+
+	scale := settings_text_scale(g)
+	heading_font = ui_font(g, i32(max(13.0, 18.0 / scale)))
+	body_font = ui_font(g, i32(max(11.0, 14.0 / scale)))
+	ctrl_font = ui_font(g, i32(max(11.0, 14.0 / scale)))
 	icon_size = f32(ui_px(g, 20))
 	line_gap := f32(ui_px(g, 10))
 	section_gap := f32(ui_px(g, 20))
 	ctrl_line_step = ctrl_font + ui_px(g, 6)
+
+	for _ in 0 ..< 14 {
+		panel_extra := f32(ui_px(g, TUTORIAL_PANEL_PAD_Y_DESIGN)) * 2
+		goal_block_h := f32(heading_font) + line_gap + f32(len(TUTORIAL_GOAL_LINES)) * (f32(body_font) + line_gap)
+		ctrl_block_h := f32(heading_font) + line_gap + f32(GAMEPLAY_CONTROL_ROW_COUNT) * f32(ctrl_line_step)
+		content_h = goal_block_h + section_gap + ctrl_block_h
+		if content_h+panel_extra <= avail_h {
+			break
+		}
+		heading_font = max(ui_font(g, 14), heading_font - 1)
+		body_font = max(ui_font(g, 11), body_font - 1)
+		ctrl_font = max(ui_font(g, 11), ctrl_font - 1)
+		icon_size = max(f32(ui_px(g, 16)), icon_size - 1)
+		ctrl_line_step = ctrl_font + ui_px(g, 5)
+		line_gap = max(f32(ui_px(g, 6)), line_gap - 1)
+		section_gap = max(f32(ui_px(g, 12)), section_gap - 1)
+	}
 
 	content_w = f32(rl.MeasureText("Goal", heading_font))
 	for line in TUTORIAL_GOAL_LINES {
@@ -84,7 +105,15 @@ tutorial_content_layout :: proc(
 	goal_block_h := f32(heading_font) + line_gap + f32(len(TUTORIAL_GOAL_LINES)) * (f32(body_font) + line_gap)
 	ctrl_block_h := f32(heading_font) + line_gap + f32(GAMEPLAY_CONTROL_ROW_COUNT) * f32(ctrl_line_step)
 	content_h = goal_block_h + section_gap + ctrl_block_h
+	panel_extra := f32(ui_px(g, TUTORIAL_PANEL_PAD_Y_DESIGN)) * 2
 	content_y = f32(ui_px(g, TUTORIAL_CONTENT_TOP_DESIGN))
+	if content_h + panel_extra > avail_h {
+		content_y = max(
+			f32(ui_px(g, 8)),
+			(g.view.game_size.y - nav_reserve - content_h - panel_extra) * 0.5 +
+				f32(ui_px(g, TUTORIAL_PANEL_PAD_Y_DESIGN)),
+		)
+	}
 	return
 }
 

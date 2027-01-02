@@ -116,8 +116,9 @@ settings_tab_bounds :: proc(g: ^Game, tab: int) -> rl.Rectangle {
 
 title_settings_row_y :: proc(g: ^Game, row: int) -> f32 {
 	base := settings_content_top(g)
-	font := ui_font(g, 14)
-	row_gap := f32(ui_px(g, 8))
+	font_design := 14.0 / settings_text_scale(g)
+	font := ui_font(g, i32(max(11.0, font_design)))
+	row_gap := f32(ui_px(g, max(6.0, 8.0 / settings_text_scale(g))))
 	row_step := max(ui_checkbox_size(g), f32(font)) + row_gap
 	return base + f32(row) * row_step
 }
@@ -195,7 +196,7 @@ settings_slider_row_y :: proc(g: ^Game, slider: int) -> f32 {
 }
 
 title_settings_credits_bounds :: proc(g: ^Game) -> rl.Rectangle {
-	y := settings_slider_row_y(g, SETTINGS_SLIDER_COUNT - 1) + f32(ui_px(g, 36))
+	y := settings_slider_row_y(g, SETTINGS_SLIDER_COUNT - 1) + f32(ui_px(g, 52))
 	return title_menu_button_bounds(
 		g,
 		SETTINGS_CREDITS_LABEL,
@@ -354,7 +355,12 @@ draw_title_settings_overlay :: proc(g: ^Game) {
 		draw_save_import_overlay(g)
 	} else {
 		clip_top := settings_content_top_base(g)
-		clip_h := g.view.game_size.y - clip_top - f32(ui_px(g, 56))
+		nav := nav_button_bounds(g, "Back")
+		clip_bottom := nav.y - f32(ui_px(g, 4))
+		clip_h := clip_bottom - clip_top
+		if clip_h < f32(ui_px(g, 120)) {
+			clip_h = g.view.game_size.y - clip_top - f32(ui_px(g, 56))
+		}
 		rl.BeginScissorMode(0, i32(clip_top), i32(g.view.game_size.x), i32(clip_h))
 		switch g.title.settings_tab {
 		case .General:

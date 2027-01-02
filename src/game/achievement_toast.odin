@@ -53,8 +53,11 @@ achievement_toast_uses_bottom_stack :: proc(g: ^Game) -> bool {
 	if g.title.settings_open {
 		return true
 	}
+	if g.mode == .Title {
+		return false
+	}
 	#partial switch g.mode {
-	case .Title, .Stats, .Achievements, .Credits, .Tutorial, .Disclaimer:
+	case .Stats, .Achievements, .Credits, .Tutorial, .Disclaimer:
 		return true
 	case .Playing, .Post_Game:
 		return false
@@ -208,7 +211,13 @@ draw_achievement_toasts :: proc(g: ^Game) {
 		pad := ui_px(g, ACHIEVEMENT_TOAST_PAD_DESIGN)
 		panel_w := achievement_toast_panel_w(g, def.title, def.description)
 		panel_h := i32(achievement_toast_entry_h(g, def.title, def.description))
-		x := i32((g.view.game_size.x - f32(panel_w)) * 0.5)
+		x: i32
+		if !achievement_toast_uses_bottom_stack(g) {
+			margin := ui_px(g, 12)
+			x = i32(g.view.game_size.x - f32(panel_w) - f32(margin))
+		} else {
+			x = i32((g.view.game_size.x - f32(panel_w)) * 0.5)
+		}
 		y := i32(e.display_y)
 
 		bg := rl.WHITE

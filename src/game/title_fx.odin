@@ -5,7 +5,9 @@ import "core:math"
 import "core:math/rand"
 import rl "vendor:raylib"
 import "../assets"
+import "../config"
 import "../food"
+import "core:fmt"
 
 TITLE_FX_SPAWN_MIN :: 1.2
 TITLE_FX_SPAWN_MAX :: 2.1
@@ -238,6 +240,42 @@ title_fx_spawn_points :: proc(
 	return start, end
 }
 
+title_fx_version_keepout :: proc(g: ^Game) -> rl.Rectangle {
+	when config.CAPTURE_MODE {
+		return {}
+	}
+	ver := fmt.ctprintf("build: v%s", g.defs.version)
+	ver_m := title_measure_default(g, ver, TITLE_VERSION_FONT_DESIGN)
+	ver_pad := f32(ui_px(g, 12))
+	ver_x := g.view.game_size.x - ver_m.x - ver_pad
+	ver_y := g.view.game_size.y - ver_m.y - ver_pad
+	margin := f32(ui_px(g, 56))
+	return {
+		ver_x - margin,
+		ver_y - margin,
+		ver_m.x + margin * 2,
+		ver_m.y + margin * 2,
+	}
+}
+
+title_fx_point_in_rect :: proc(p: rl.Vector2, r: rl.Rectangle) -> bool {
+	return p.x >= r.x && p.x <= r.x + r.width && p.y >= r.y && p.y <= r.y + r.height
+}
+
+title_fx_segment_hits_rect :: proc(a, b: rl.Vector2, r: rl.Rectangle) -> bool {
+	if title_fx_point_in_rect(a, r) || title_fx_point_in_rect(b, r) {
+		return true
+	}
+	for i in 1 ..= 8 {
+		t := f32(i) / 8.0
+		p := rl.Vector2{a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t}
+		if title_fx_point_in_rect(p, r) {
+			return true
+		}
+	}
+	return false
+}
+
 title_fx_spawn_one_fish :: proc(g: ^Game) -> bool {
 	fx := &g.title.fx
 	if !assets.gameplay_ready() {
@@ -254,14 +292,16 @@ title_fx_spawn_one_fish :: proc(g: ^Game) -> bool {
 	edges := [4]Title_Fx_Edge{.Left, .Right, .Top, .Bottom}
 	edge := edges[rand.int_max(len(edges))]
 	start, end := title_fx_spawn_points(g, edge)
-	for attempt in 0 ..< 4 {
-		ver_pad := f32(ui_px(g, 48))
-		in_corner := end.x > g.view.game_size.x - ver_pad && end.y > g.view.game_size.y - ver_pad
-		if !in_corner {
+	keepout := title_fx_version_keepout(g)
+	for attempt in 0 ..< 12 {
+		if keepout.width <= 0 || !title_fx_segment_hits_rect(start, end, keepout) {
 			break
 		}
-		edge = edges[(int(edge) + 1) % len(edges)]
+		edge = edges[(int(edge) + attempt + 1) % len(edges)]
 		start, end = title_fx_spawn_points(g, edge)
+	}
+	if keepout.width > 0 && title_fx_segment_hits_rect(start, end, keepout) {
+		return false
 	}
 	path_len := max(rl.Vector2Distance(start, end), 1.0)
 	icon := rand.int_max(assets.fish_grid().icon_count)

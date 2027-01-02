@@ -160,6 +160,10 @@ init :: proc(defs := Game_Defs{}) -> ^Game {
 	g.prefs.intro_seen = load_intro_seen()
 	g.prefs.tutorial_seen = load_tutorial_seen()
 	g.user_settings = load_user_settings()
+	when config.QA_TEXT_SCALE > 0 {
+		g.user_settings.text_scale = config.QA_TEXT_SCALE
+		clamp_settings(&g.user_settings)
+	}
 	g.title.hovered_menu = -1
 	g.title.hovered_social = -1
 	g.title.hovered_settings = -1
@@ -223,6 +227,9 @@ update :: proc(g: ^Game) {
 		if tick_promo_capture(g) {
 			return
 		}
+	}
+	when config.QA_VISUAL {
+		tick_qa_visual_capture(g)
 	}
 	if g.display.dev_open {
 		update_dev_panel(g)
