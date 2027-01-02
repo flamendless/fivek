@@ -1,7 +1,9 @@
 package web
 
 import "base:runtime"
+import "core:log"
 import "core:mem"
+import "../config"
 import "../game"
 
 main :: proc() {}
@@ -14,7 +16,11 @@ main_start :: proc "c" () {
 	context = runtime.default_context()
 	context.allocator = emscripten_allocator()
 	runtime.init_global_temporary_allocator(1 * mem.Megabyte)
-	context.logger = create_emscripten_logger()
+	lowest := log.Level.Info
+	when !config.IS_DEBUG {
+		lowest = .Warning
+	}
+	context.logger = create_emscripten_logger(lowest = lowest)
 	web_context = context
 	game.web_start()
 }

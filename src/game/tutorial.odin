@@ -200,10 +200,10 @@ update_tutorial :: proc(g: ^Game) {
 		interact_radius,
 	)
 
-	if fish_down && !g.input.fish_was_down {
+	if input.key_pressed(.F) || (fish_down && !g.input.fish_was_down) {
 		person.try_give_item(people, pl.pos, pl.size, interact_radius, .Fish, &g.tutorial.stats)
 	}
-	if bread_down && !g.input.bread_was_down {
+	if input.key_pressed(.B) || (bread_down && !g.input.bread_was_down) {
 		person.try_give_item(people, pl.pos, pl.size, interact_radius, .Bread, &g.tutorial.stats)
 	}
 	g.input.fish_was_down = fish_down

@@ -42,6 +42,22 @@ draw_pause_overlay :: proc(g: ^Game) {
 	rl.BeginMode2D(g.cameras.ui_camera)
 	rl.DrawRectangle(0, 0, i32(g.view.game_size.x), i32(g.view.game_size.y), theme.OVERLAY_SCRIM_140)
 
+	panel_pad := f32(ui_px(g, 16))
+	panel_w := block_h + panel_pad * 2
+	if panel_w < f32(ui_px(g, 280)) {
+		panel_w = f32(ui_px(g, 280))
+	}
+	panel_h := block_h + panel_pad * 2
+	panel_x := (g.view.game_size.x - panel_w) * 0.5
+	panel_y := y0 - panel_pad
+	rl.DrawRectangle(
+		i32(panel_x),
+		i32(panel_y),
+		i32(panel_w),
+		i32(panel_h),
+		rl.Color{12, 12, 18, 230},
+	)
+
 	cx := g.view.game_size.x * 0.5
 	pause_cy := y0 + pause_icon_size * 0.5
 	ui_assets.draw_general_icon(1, {cx, pause_cy}, pause_icon_size)

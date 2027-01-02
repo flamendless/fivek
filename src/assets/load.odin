@@ -1,5 +1,6 @@
 package assets
 
+import "core:c"
 import "core:log"
 import rl "vendor:raylib"
 
@@ -22,7 +23,11 @@ apply_texture_opts :: proc(tex: rl.Texture2D, opts: Texture_Opts) {
 
 load_font_raw :: proc(path: cstring) -> rl.Font {
 	log.infof("loading font %s", path)
-	font := rl.LoadFont(path)
+	codepoints: [95]rune
+	for i in 0 ..< len(codepoints) {
+		codepoints[i] = rune(32 + i)
+	}
+	font := rl.LoadFontEx(path, 32, raw_data(codepoints[:]), c.int(len(codepoints)))
 	if font.texture.id == 0 {
 		log.warnf("failed to load font %s", path)
 	} else {

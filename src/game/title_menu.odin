@@ -10,6 +10,7 @@ update_title :: proc(g: ^Game) {
 		update_nav_button_hover(g, "Back", mouse)
 		if nav_back_pressed() || nav_button_clicked(g, "Back", mouse, clicked) {
 			g.title.settings_open = false
+			g.title.confirm_new_game = false
 			return
 		}
 		if update_title_settings(g, mouse, clicked) {
@@ -56,6 +57,11 @@ title_menu_action :: proc(g: ^Game, item: Title_Menu) {
 	case .Primary:
 		title_run_primary(g)
 	case .New_Game:
+		if title_has_save(g) && !g.title.confirm_new_game {
+			g.title.confirm_new_game = true
+			return
+		}
+		g.title.confirm_new_game = false
 		title_run_new_game(g)
 	case .Tutorial:
 		enter_tutorial(g, false)
@@ -89,6 +95,9 @@ title_menu_label :: proc(item: Title_Menu, g: ^Game) -> cstring {
 	case .Credits:
 		return "Credits"
 	case .Exit:
+		when ODIN_OS == .JS {
+			return "Thanks for playing"
+		}
 		return "Exit"
 	}
 	return ""

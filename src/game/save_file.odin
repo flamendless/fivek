@@ -1,6 +1,7 @@
 #+build !js
 package game
 
+import "core:fmt"
 import "core:log"
 import "core:os"
 import "../person"
@@ -101,6 +102,11 @@ save_game :: proc(
 	}
 	defer delete(buf)
 
+	if os.exists(path) {
+		if prev, err := os.read_entire_file_from_path(path, context.temp_allocator); err == nil {
+			_ = os.write_entire_file(fmt.tprintf("%s.bak", path), prev) // backup slot
+		}
+	}
 	err := os.write_entire_file(path, buf)
 	if err != nil {
 		log.warnf("failed to write save %s", path)

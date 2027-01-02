@@ -1,6 +1,7 @@
 package game
 
 import "../config"
+import "../currency"
 import "../input"
 import "../person"
 
@@ -68,6 +69,54 @@ person_chunk_bounds :: proc(g: ^Game) -> (left_x, right_x: f32, ok: bool) {
 	return left_x, right_x, ok
 }
 
+contact_needs_item :: proc(
+	g: ^Game,
+	item: person.Give_Item,
+	radius: f32,
+) -> bool {
+	people := g.scene.people
+	pos := g.scene.player.pos
+	size := g.scene.player.size
+	for i in 0 ..< len(people.rows) {
+		if !person.player_in_interact_range(people, i, pos, size, radius) {
+			continue
+		}
+		if !person.needs_food(people, i) {
+			continue
+		}
+		row := people.rows[i]
+		switch item {
+		case .Fish:
+			if !row.food.has_fish {
+				return true
+			}
+		case .Bread:
+			if !row.food.has_bread {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+autobot_wants_interact :: proc(g: ^Game, radius: f32) -> bool {
+	if g.scene.people == nil || g.scene.player == nil {
+		return false
+	}
+	pos := g.scene.player.pos
+	size := g.scene.player.size
+	if currency.pickup_in_range(&g.run.dropped_coins, pos, size, radius) {
+		return true
+	}
+	available := person.run_stats_available(g.run.run_stats, g.run.stats_pledged)
+	apos_i := person.nearest_apostle_interact_index(g.scene.people, pos, size, radius)
+	if apos_i < 0 {
+		return false
+	}
+	idx := int(g.scene.people.rows[apos_i].identity.apostle_idx)
+	return person.requirements_met(available, g.scene.people.apostle_requirements[idx])
+}
+
 autobot_tick :: proc(g: ^Game) {
 	input.clear_movement()
 
@@ -89,9 +138,13 @@ autobot_tick :: proc(g: ^Game) {
 	size := g.scene.player.size
 	player_cx := pos.x + size.x * 0.5
 
+	if autobot_wants_interact(g, radius) {
+		input.press(.E)
+	}
+
 	switch autobot_phase {
 	case .Fish_Right:
-		person.give_item_in_contact(g.scene.people, pos, size, radius, .Fish, &g.run.run_stats)
+		input.press(.F)
 		if !any_needs_item(g, .Fish) {
 			autobot_phase = .Bread_Left
 		} else if player_cx >= right_x - AUTOBOT_MOVE_DEADBAND {
@@ -101,7 +154,7 @@ autobot_tick :: proc(g: ^Game) {
 			input.set_down(.LEFT_SHIFT, true)
 		}
 	case .Bread_Left:
-		person.give_item_in_contact(g.scene.people, pos, size, radius, .Bread, &g.run.run_stats)
+		input.press(.B)
 		if !any_needs_item(g, .Bread) {
 			autobot_phase = .Fish_Right
 		} else if player_cx <= left_x + AUTOBOT_MOVE_DEADBAND {

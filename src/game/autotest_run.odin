@@ -52,22 +52,25 @@ run_autotest :: proc() -> int {
 	done := g.autotest.autoplay_done
 	failed := g.autotest.autoplay_failed
 
-	close_window()
-	close(g)
-
-	if ok && done && served >= total {
+	pass := ok && done && served >= total
+	if pass {
 		fmt.printf("PASS seed=%d served=%d/%d frames=%d\n", seed_out, served, total, frames)
+	} else {
+		fmt.printf(
+			"FAIL seed=%d served=%d/%d frames=%d timeout=%v\n",
+			seed_out,
+			served,
+			total,
+			frames,
+			failed,
+		)
+	}
+	close(g)
+	close_window()
+
+	if pass {
 		return 0
 	}
-
-	fmt.printf(
-		"FAIL seed=%d served=%d/%d frames=%d timeout=%v\n",
-		seed_out,
-		served,
-		total,
-		frames,
-		failed,
-	)
 	return 1
 }
 

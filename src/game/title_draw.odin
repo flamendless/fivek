@@ -61,6 +61,12 @@ draw_title :: proc(g: ^Game) {
 		}
 
 		social.draw_row(assets.atlas(.Social), g.title.hovered_social, true, g.view.game_size, g.view.ui_scale)
+		if g.title.confirm_new_game {
+			draw_title_new_game_confirm(g)
+		}
+		if g.save_notice != "" {
+			draw_save_notice_banner(g)
+		}
 	}
 
 	when !config.IS_DEBUG {

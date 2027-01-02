@@ -83,7 +83,9 @@ apply_give_item :: proc(p: ^People, i: int, item: Give_Item, player_cx: f32, sta
 	if p.rows[i].behavior.sleep_remaining > 0 {
 		p.rows[i].behavior.sleep_remaining -= 1
 		begin_wake_emote_pulse(p, i)
-		return true
+		if p.rows[i].behavior.sleep_remaining > 0 {
+			return false
+		}
 	}
 	had_fish := p.rows[i].food.has_fish
 	had_bread := p.rows[i].food.has_bread

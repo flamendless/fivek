@@ -16,7 +16,6 @@ loop_until_credits :: proc(g: ^Game) -> bool {
 		}
 		input.begin_frame()
 		update(g)
-		draw(g)
 		g.frame += 1
 		free_all(context.temp_allocator)
 

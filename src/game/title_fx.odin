@@ -508,6 +508,12 @@ title_fx_draw_fish :: proc(g: ^Game) {
 }
 
 bread_pointer_suppressed :: proc(g: ^Game) -> bool {
+	if g.mode == .Goodbye || g.mode == .Splash || g.mode == .Disclaimer {
+		return true
+	}
+	if g.title.settings_open {
+		return true
+	}
 	return (g.mode == .Playing && g.run.paused) || g.mode == .Tutorial
 }
 

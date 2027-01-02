@@ -70,6 +70,7 @@ title_run_new_game :: proc(g: ^Game) {
 
 Game_Title :: struct {
 	settings_open:  bool,
+	confirm_new_game:  bool,
 	hovered_menu:      int,
 	hovered_social:    int,
 	hovered_settings:  int,
@@ -159,7 +160,6 @@ title_text_outline_px :: proc(g: ^Game) -> f32 {
 	return f32(max(ui_px(g, 1), 1))
 }
 
-@(private = "file")
 title_draw_text_outlined :: proc(
 	font: rl.Font,
 	text: cstring,

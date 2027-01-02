@@ -80,18 +80,18 @@ roll_stat_amount :: proc(r: ^Apostle_Rng, kind: Stat_Kind, tier: Req_Tier) -> u3
 	case .Total_Served:
 		switch tier {
 		case .Low:
-			return roll_u32_inclusive(r, 80, 200)
+			return roll_u32_inclusive(r, 20, 50)
 		case .High:
-			return roll_u32_inclusive(r, 250, 600)
+			return roll_u32_inclusive(r, 100, 250)
 		case .Judas:
 			return roll_u32_inclusive(r, 1800, 3500)
 		}
 	case .Fish_Given, .Bread_Given:
 		switch tier {
 		case .Low:
-			return roll_u32_inclusive(r, 60, 180)
+			return roll_u32_inclusive(r, 15, 60)
 		case .High:
-			return roll_u32_inclusive(r, 200, 500)
+			return roll_u32_inclusive(r, 80, 200)
 		case .Judas:
 			return roll_u32_inclusive(r, 500, 1000)
 		}
@@ -160,6 +160,13 @@ roll_apostle_requirements :: proc(seed: u64, slot: int) -> Apostle_Requirements 
 	mix := u64(slot + 1) * 0x9E3779B97F4A7C15
 	rng := apostle_rng_init(seed ~ mix)
 	out: Apostle_Requirements
+
+	if slot == PETER_APOSTLE_IDX {
+		out.reqs[0] = Apostle_Req{kind = .Fish_Given, amount = 6}
+		out.reqs[1] = Apostle_Req{kind = .Bread_Given, amount = 6}
+		out.count = 2
+		return out
+	}
 
 	if slot == JUDAS_APOSTLE_IDX {
 		kinds := pick_distinct_kinds(&rng, STAT_KIND_COUNT)

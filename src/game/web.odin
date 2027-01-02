@@ -43,14 +43,14 @@ request_app_shutdown :: proc() {
 			case .Goodbye:
 				web.should_quit = true
 				return
-			case:
+			case .Stats, .Achievements, .Credits, .Tutorial, .Playing, .Post_Game:
 				web.should_quit = true
 				return
 			}
 		}
 		web.should_quit = true
 	} else {
-		rl.CloseWindow()
+		app_should_quit = true
 	}
 }
 
@@ -65,6 +65,7 @@ web_start :: proc() {
 
 	log.info("loading boot assets")
 	assets.load_boot()
+	audio_init()
 
 	log.info("loading title assets")
 	load_title_assets(web.game)
@@ -80,8 +81,8 @@ web_start :: proc() {
 }
 
 web_update :: proc() -> bool {
-	update(web.game)
 	rl.PollInputEvents()
+	update(web.game)
 	draw(web.game)
 	web.game.frame += 1
 	free_all(context.temp_allocator)

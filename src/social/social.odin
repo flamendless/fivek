@@ -135,6 +135,10 @@ draw_tooltip_above :: proc(text: cstring, anchor: rl.Rectangle, ui_scale: f32) {
 	gap := f32(ui_px(ui_scale, 4))
 	ty := anchor.y - outer.y - gap
 	tx := cx - outer.x * 0.5
+	min_tx := f32(ui_px(ui_scale, 4))
+	if tx < min_tx {
+		tx = min_tx
+	}
 	panel := rl.Rectangle{tx, ty, outer.x, outer.y}
 	ui_assets.draw_wood_panel(panel)
 	content := ui_assets.wood_panel_content(panel, 0)

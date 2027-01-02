@@ -90,8 +90,69 @@ addToLibrary({
 		localStorage.removeItem("fivek:save_fivek.bin");
 	},
 
+  $fivek_local_storage_set: function(key, ptr) {
+		try {
+			localStorage.setItem(key, UTF8ToString(ptr));
+			return 1;
+		} catch (e) {
+			window.__fivekStorageError = String(e);
+			return 0;
+		}
+	},
   fivek_web_storage_set: function(ptr) {
-		localStorage.setItem("fivek:save_fivek.bin", UTF8ToString(ptr));
+		var primary = "fivek:save_fivek.bin";
+		var backup = "fivek:save_fivek.bin.bak";
+		var payload = UTF8ToString(ptr);
+		try {
+			var prev = localStorage.getItem(primary);
+			if (prev) {
+				localStorage.setItem(backup, prev);
+			}
+		} catch (e) {}
+		fivek_local_storage_set(primary, ptr);
+	},
+  fivek_settings_storage_get: function(buf, max_len) {
+		var s = localStorage.getItem("fivek:settings_v1");
+		if (!s) {
+			return 0;
+		}
+		stringToUTF8(s, buf, max_len);
+		return lengthBytesUTF8(s);
+	},
+  fivek_settings_storage_get_len: function() {
+		var s = localStorage.getItem("fivek:settings_v1");
+		if (!s) {
+			return 0;
+		}
+		return lengthBytesUTF8(s);
+	},
+  fivek_settings_storage_set: function(ptr) {
+		return fivek_local_storage_set("fivek:settings_v1", ptr) ? 1 : 0;
+	},
+  web_storage_error_len: function() {
+		var e = window.__fivekStorageError || "";
+		return lengthBytesUTF8(e);
+	},
+  web_storage_error_get: function(buf, max_len) {
+		var e = window.__fivekStorageError || "";
+		if (!e) {
+			return 0;
+		}
+		stringToUTF8(e, buf, max_len);
+		return lengthBytesUTF8(e);
+	},
+  web_audio_unlock: function() {
+		if (window.__fivekAudioUnlocked) {
+			return;
+		}
+		window.__fivekAudioUnlocked = true;
+		try {
+			var ctx = window.AudioContext || window.webkitAudioContext;
+			if (ctx) {
+				var ac = new ctx();
+				ac.resume();
+			}
+		} catch (e) {}
 	},
 
   web_set_system_cursor_visible: function(visible) {
@@ -111,7 +172,16 @@ addToLibrary({
 				canvas.webkitRequestFullscreen ||
 				canvas.mozRequestFullScreen;
 			if (req) {
-				req.call(canvas);
+				var p = req.call(canvas);
+				if (p && typeof p.catch === "function") {
+					p.catch(function() {
+						window.__fivekFullscreen = false;
+						fivek_apply_fullscreen_layout(false);
+					});
+				}
+			} else {
+				window.__fivekFullscreen = false;
+				fivek_apply_fullscreen_layout(false);
 			}
 		} else {
 			var exitFn =
